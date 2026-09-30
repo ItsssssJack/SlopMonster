@@ -44,7 +44,7 @@ expert guidance built for marketers.
 Quoted verbatim for criticism, and fenced because it is input to the tool rather than
 copy this repo is shipping.
 
-## Step 3 — The cleanse (GPT-5.6 via the codex CLI, one call, 40s)
+## Step 3 — The cleanse (a fresh Codex pass via the codex CLI, one call, 40s)
 
 ```
 $ tools/cleanse.sh original.txt > cleansed.txt

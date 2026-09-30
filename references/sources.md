@@ -37,9 +37,9 @@ skill will ever make.
   its category and quote their headlines verbatim. The bar is what the reader has already
   seen, not what sounds nice in isolation.
 
-## The cleanse model
+## The cleanse pass
 
-The reference cleanse pass is **GPT-5.6** — a frontier model from a *different family*
-than the (usually Claude) model that wrote the draft. Different families have different
-accents, and a model is poor at hearing its own. The pass is never trusted without the
-linter on both sides.
+The cleanse is a fresh, independent Codex pass (`codex exec`) that runs
+`prompts/cleanse.txt` on the draft, in a separate session from the one that wrote it, so
+it edits the wording without attachment to the drafting conversation. The pass is never
+trusted without the linter on both sides.

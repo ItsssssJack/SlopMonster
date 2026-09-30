@@ -15,8 +15,9 @@ things the others skip.
 patterns. Developers call this a linter. Everyone else can call it a checker that will
 not let you ship.
 
-**A rival model does the cleaning.** If Claude wrote the draft, GPT cleans it. A model
-cannot hear its own accent, the same way you cannot hear yours.
+**A fresh Codex pass does the cleaning.** The session that wrote the draft is attached to
+it, so the cleanse runs in a separate `codex exec` session with nothing but the draft and
+the instructions.
 
 Works on landing pages, READMEs, emails and scripts. Anything a person is going to read
 and judge.
@@ -26,7 +27,7 @@ and judge.
 ```
 1. SCORE     tools/deslop.py     marks it out of 5, exits red below 5. Patterns, no opinions.
 2. REWRITE   three passes        kill the vocabulary → kill the shapes → put a person back in
-3. CLEANSE   tools/cleanse.sh    a different model family strips the tells the first one wrote
+3. CLEANSE   tools/cleanse.sh    a fresh Codex pass strips the tells the draft wrote
 4. RESCORE   tools/deslop.py     ship only at 5/5
 ```
 
@@ -50,7 +51,7 @@ repo's own code and prose.
 ## Quick start
 
 ```bash
-git clone https://github.com/ItsssssJack/SlopMonster && cd SlopMonster
+git clone https://github.com/3pepe3/SlopMonster && cd SlopMonster
 
 # score anything
 python3 tools/deslop.py --text "It's not just a tool, it's a game-changing journey."
@@ -62,7 +63,7 @@ python3 tools/deslop.py index.html
 # score a markdown file (skips code spans, fenced blocks and struck-through text)
 python3 tools/deslop.py README.md
 
-# cleanse a draft with a rival model, then re-score
+# cleanse a draft with a fresh Codex pass, then re-score
 tools/cleanse.sh draft.md > cleansed.md
 python3 tools/deslop.py --text "$(cat cleansed.md)"
 
@@ -76,30 +77,24 @@ python3 tools/test_deslop.py
 The catalogue is English only. Copy in another language scores 5/5 because the scorer
 cannot read it, not because it is clean.
 
-No dependencies. The scorer is stdlib Python. The cleanse script needs one AI CLI
-(`codex` or `claude`), or neither, in which case it prints the prompt for you to paste.
+No dependencies. The scorer is stdlib Python. The cleanse script needs the `codex` CLI,
+or prints the prompt for you to paste into a fresh session if it is missing.
 `.github/workflows/slop.yml` is the build gate, ready to copy into your own repo.
 
-### Install as an agent skill
+### Install as a Codex skill
 
-**Claude Code:** copy this folder to `~/.claude/skills/slopmonster/`, then say `/slopmonster` or
-"de-slop this". **Codex / other agents:** point the agent at `SKILL.md` — it is
-plain-markdown instructions, nothing Claude-specific.
+Copy this folder to `~/.codex/skills/slopmonster/`, then say `/slopmonster` or
+"de-slop this". `SKILL.md` is plain-markdown instructions with the whole loop.
 
-## The cleanse is model-aware
+## The cleanse is a fresh Codex pass
 
-The rule: the cleanse runs on a **different model family** than the one that wrote the
-draft. Different families have different accents, and a model is poor at hearing its own.
+The rule: the cleanse runs in a **separate Codex session** from the one that wrote the
+draft. The conversation that wrote a line is attached to it; a fresh session with only
+the cleanse prompt and the draft edits it cold.
 
-| You work in | Draft's accent | `cleanse.sh` does |
-|---|---|---|
-| Claude Code | Anthropic | calls **GPT-5.6** via your `codex` CLI, time-bound, read-only sandbox |
-| Codex / ChatGPT | OpenAI | set `DESLOP_WRITER=gpt` and it calls **Claude** via `claude -p` |
-| Gemini CLI | Google | whichever rival CLI is installed |
-| no rival CLI | n/a | prints the full prompt to paste into the other family's chat |
-
-It refuses to route a draft back to its own family. A model marking its own homework is
-the one thing this step exists to prevent.
+`cleanse.sh` calls `codex exec` with a read-only sandbox and a time bound. If the `codex`
+CLI is missing, it prints the full prompt so you can paste it into a fresh Codex session
+yourself. It never reuses the drafting conversation.
 
 Then it re-lints, always: a frontier model is very good at removing tells and quite
 capable of adding new ones while it does.

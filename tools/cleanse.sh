@@ -1,20 +1,17 @@
 #!/usr/bin/env bash
-# The model cleanse — a second model strips the tells the first one wrote.
+# The cleanse — a fresh, independent Codex pass strips the tells the draft wrote.
 #
-# The rule: the cleanse runs on a DIFFERENT model family than the one that wrote
-# the draft. A model is bad at hearing its own accent. A rival hears it instantly.
+# The rule: the cleanse runs in a SEPARATE Codex session from the one that wrote
+# the draft. The conversation that wrote a line is attached to it, so a fresh
+# `codex exec` session with only the cleanse prompt and the draft edits it cold.
 #
 #   ./cleanse.sh draft.md                # cleanse a file
 #   cat draft.md | ./cleanse.sh -        # cleanse stdin
 #   TIMEOUT=240 ./cleanse.sh draft.md    # longer bound for a long document
 #
 # Routing, in order:
-#   1. codex CLI found  -> GPT-5.6 pass via `codex exec` (you are in Claude Code / Gemini)
-#   2. no codex, claude CLI found AND DESLOP_WRITER=gpt -> Claude pass (you are in Codex)
-#   3. neither          -> prints the prompt so you can paste it into ChatGPT yourself
-#
-# If you are ALREADY inside Codex/ChatGPT: you do not need this script. The GPT
-# family is the one you are talking to. Paste prompts/cleanse.txt plus your draft.
+#   1. codex CLI found -> a fresh `codex exec` pass (read-only sandbox, time-bound)
+#   2. no codex        -> prints the prompt so you can paste it into a fresh session
 #
 # Always exits 124 on timeout. ALWAYS re-lint the output:
 #   python3 tools/deslop.py --text "$(cat cleansed.md)"
@@ -82,7 +79,6 @@ emit_copy() {
 }
 
 CODEX="$(find_bin codex || true)"
-CLAUDE="$(find_bin claude || true)"
 
 run_bounded() {  # run_bounded <cmd...>  — macOS has no `timeout`, so we roll one
   OUT="$(mktemp)"; trap 'rm -f "$OUT"' RETURN
@@ -98,10 +94,10 @@ run_bounded() {  # run_bounded <cmd...>  — macOS has no `timeout`, so we roll 
   wait "$PID"; RC=$?; cat "$OUT"; return $RC
 }
 
-if [ -n "$CODEX" ] && [ "${DESLOP_WRITER:-claude}" != "gpt" ]; then
-  # Claude (or Gemini) wrote the draft -> GPT-5.6 cleanses it.
-  # --skip-git-repo-check: copy lives in plain folders. Sandbox read-only: this
-  # is a text transform, it has no business writing files.
+if [ -n "$CODEX" ]; then
+  # A fresh Codex session runs the cleanse; the drafting conversation never sees
+  # this process. --skip-git-repo-check: copy lives in plain folders. Sandbox
+  # read-only: this is a text transform, it has no business writing files.
   RAW="$(run_bounded "$CODEX" exec --skip-git-repo-check --sandbox read-only "$FULL")" || exit $?
   # codex wraps the answer in banners; the answer sits between the last bare
   # `codex` line and `tokens used`.
@@ -117,19 +113,11 @@ if [ -n "$CODEX" ] && [ "${DESLOP_WRITER:-claude}" != "gpt" ]; then
   else
     printf '%s\n' "$RAW" | emit_copy
   fi
-elif [ -n "$CLAUDE" ] && [ "${DESLOP_WRITER:-claude}" = "gpt" ]; then
-  # GPT wrote the draft -> Claude cleanses it.
-  # Captured before the split, not piped straight into it: a pipeline reports the
-  # LAST command's status, so a timeout would have returned emit_copy's 0 and the
-  # 124 contract would have been lost.
-  CLAUDE_OUT="$(run_bounded "$CLAUDE" -p "$FULL")" || exit $?
-  printf '%s\n' "$CLAUDE_OUT" | emit_copy
 else
-  # Reached when the only CLI available is the same family that wrote the draft.
-  # Running that would be a model marking its own homework, which is the one
-  # thing this script exists to prevent. Print the prompt instead.
-  echo "cleanse: no rival-family CLI found (a Claude draft needs codex, a GPT" >&2
-  echo "draft needs claude). Paste the block below into the other family's chat:" >&2
+  # No codex CLI: print the prompt so you can paste it into a fresh Codex
+  # session yourself.
+  echo "cleanse: codex CLI not found. Paste the block below into a fresh" >&2
+  echo "Codex session:" >&2
   echo >&2
   printf '%s\n' "$FULL"
   exit 127

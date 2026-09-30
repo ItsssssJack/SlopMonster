@@ -1,6 +1,6 @@
 ---
 name: slopmonster
-description: Turn AI-written copy into copy a human would ship. Lint for AI tells, rewrite, cleanse with a rival model, lint again. Trigger on /slopmonster, "humanize this", "de-slop this", "does this sound like AI", "fix this copy".
+description: Use when copy needs to read like a person wrote it instead of a model — de-slop AI-written text, humanize a draft, or check whether copy sounds like AI. Trigger on /slopmonster, "humanize this", "de-slop this", "does this sound like AI", "fix this copy".
 ---
 
 # SlopMonster
@@ -15,7 +15,7 @@ because the linter is honest and the model is persuasive.
 ```
 1. LINT      python3 tools/deslop.py --text "…"      score /5, exits red below 5
 2. REWRITE   three passes, by hand or by model       (see below)
-3. CLEANSE   a DIFFERENT model family strips tells   tools/cleanse.sh
+3. CLEANSE   a fresh Codex pass strips tells          tools/cleanse.sh
 4. RE-LINT   python3 tools/deslop.py again           ship only at 5/5
 ```
 
@@ -53,17 +53,12 @@ Full catalogue in `references/signs-of-ai-writing.md`. The short version:
    per claim. Sentence lengths that vary hard. One thing a cautious writer would have cut.
    One rough edge — a contraction, a fragment, a sentence starting with "And".
 
-## Step 3 — Cleanse with a rival model
+## Step 3 — Cleanse in a fresh Codex pass
 
-A model is bad at hearing its own accent. A rival model hears it instantly. So the cleanse
-runs on a **different model family** than the one that wrote the draft:
-
-| You are working in | The draft's accent | Cleanse with |
-|---|---|---|
-| Claude Code / Claude | Anthropic | GPT-5.6 via the codex CLI — `tools/cleanse.sh` does this |
-| Codex / ChatGPT | OpenAI | Claude via `claude -p`, or set `DESLOP_WRITER=gpt` for `cleanse.sh` |
-| Gemini CLI | Google | Either CLI; `cleanse.sh` picks whichever is installed |
-| No CLI at all | — | `cleanse.sh` prints the prompt; paste it into the other family's chat |
+The conversation that wrote the draft is attached to it: it argues for the wording it
+already chose. A fresh Codex session with only the cleanse prompt and the draft edits it
+cold, so the cleanse runs through `codex exec` — a separate invocation that never saw the
+draft being written:
 
 ```bash
 tools/cleanse.sh draft.md > cleansed.md                 # copy out, notes on stderr
