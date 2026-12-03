@@ -1,16 +1,16 @@
 # SlopMonster
 
-![The five SlopMonster mascots, one for each scoring category](docs/img/hero.png)
+![The five SlopMonster mascots, from the original rule cards](docs/img/hero.png)
 
 SlopMonster checks English writing for common AI writing patterns and provides
 instructions for editing the draft. Use it on a README, a landing page, an email or
 a script.
 
-The Python checker reports matches in five categories and gives the text a score
-out of 5. The editing workflow asks an AI agent to review the draft for its intended
+The Python checker reports matches in six categories and gives the text a score
+out of 6. The editing workflow asks an AI agent to review the draft for its intended
 reader, revise it, and request another pass from a different model family.
 
-A score of 5/5 means the checker found no scored matches. You still need to review
+A score of 6/6 means the checker found no scored matches. You still need to review
 whether the text makes sense, supports its claims and gives the reader what they
 came for. The previous version of this README passed while using repetitive
 metaphors and vague contrasts. That exposed a gap in the editing guidance.
@@ -26,7 +26,7 @@ cd SlopMonster
 
 # Check a short draft.
 python3 tools/deslop.py --text "It's not just a tool, it's a game-changing journey."
-# Scores 3/5 and exits with status 1.
+# Scores 4/6 and exits with status 1.
 
 # Check a Markdown file.
 python3 tools/deslop.py README.md
@@ -36,7 +36,7 @@ python3 tools/deslop.py index.html
 ```
 
 Each category with a match costs one point, regardless of how many matches it
-contains. The command exits with status 0 at 5/5 and status 1 below 5/5. Empty input
+contains. The command exits with status 0 at 6/6 and status 1 below 6/6. Empty input
 also fails. Checking a file leaves its contents unchanged.
 
 For Markdown, the checker skips fenced code blocks, inline code, images and
@@ -90,7 +90,7 @@ For Claude Code, copy this folder to `~/.claude/skills/slopmonster/` and invoke
 
 ## What the checker flags
 
-The current score has five categories:
+The current score has six categories:
 
 | Category | What it checks |
 |---|---|
@@ -99,6 +99,7 @@ The current score has five categories:
 | Punctuation | Repeated em dashes or stacked hyphenated compounds within a 220-character window in a sentence, plus semicolon density. |
 | Three-item lists | Two specific list patterns that often occur in promotional copy. |
 | Possible unsupported proof | Numbers near nouns such as `users` or `customers`. The checker cannot verify the claim. |
+| Clause pairing | Relabelled ideas, counts followed by an extra ordinal and repeated indefinite nouns. Word echoes and flat splices are advisory. |
 
 The patterns are in [tools/deslop.py](tools/deslop.py). The broader editing
 catalogue is in [references/signs-of-ai-writing.md](references/signs-of-ai-writing.md).
@@ -112,7 +113,13 @@ python3 tools/deslop.py index.html --allow-proof
 ```
 
 This option still reports proof matches but removes their score penalty. It
-doesn't check the evidence. In this mode, 5/5 can include proof warnings.
+doesn't check the evidence. In this mode, 6/6 can include proof warnings.
+
+## Read a voiceover script aloud
+
+Run `python3 tools/despeak.py script.txt` on a plain-text script, or pass `-` for stdin. Keep each intended line of delivery on its own line. The checker quotes lines with stacked fragments or two clauses joined by a comma. It also checks for slogan-like lines and unclear pronouns. A script-wide advisory asks whether the listener should be addressed directly.
+
+For example, `Specs. Backlog. Tickets.` gets a fragment warning. In `I replaced the microphone.` followed by `It works now.`, the earlier line supplies a subject. Read each flagged line aloud before deciding whether to edit it. A completed review exits 0 even when it finds something. Invalid input exits 2.
 
 ## Review beyond the score
 
@@ -138,7 +145,7 @@ specific. If information is missing, flag it for the author.
 ### Limits
 
 The checker uses English patterns and has no language detection. Text in another
-language can score 5/5 because those patterns don't match.
+language can score 6/6 because those patterns don't match.
 
 It can flag ordinary wording and miss poor writing. It cannot determine who wrote
 the text, verify facts or judge whether a hook suits the audience. Use its findings
@@ -147,7 +154,7 @@ as prompts for review. A passing score alone doesn't establish writing quality.
 ## Optional CI check
 
 You can run the checker in continuous integration (CI), the automated checks a
-repository runs when code changes. Because a score below 5/5 returns a failure
+repository runs when code changes. Because a score below 6/6 returns a failure
 status, a workflow that runs the command can fail on flagged copy.
 
 This repository's [workflow](.github/workflows/slop.yml) runs the regression tests
@@ -157,6 +164,7 @@ repository rules or deployment configuration.
 
 ```bash
 python3 tools/test_deslop.py
+python3 tools/test_despeak.py
 bash tools/test_cleanse.sh
 python3 tools/deslop.py README.md
 ```

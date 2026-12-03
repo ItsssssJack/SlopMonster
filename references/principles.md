@@ -15,10 +15,10 @@ Steve Krug's *Don't Make Me Think* informs the emphasis on reducing unnecessary
 interpretation. Problem-first pitch guidance from Daniel Priestley and Alex
 Hormozi is useful for sales copy; it should not dictate every document's opening.
 
-> Before: ~~It scores your copy out of 5 and it can fail your build.~~
+> Before: ~~It scores your copy out of 6 and it can fail your build.~~
 >
-> After: The checker reports matches in five categories. You can also run it in
-> an automated repository check, where a score below 5/5 returns a failure status.
+> After: The checker reports matches in six categories. You can also run it in
+> an automated repository check, where a score below 6/6 returns a failure status.
 
 The second sentence supplies the context needed to understand the optional use.
 Whether that failure blocks a merge or deployment depends on the configuration.
