@@ -23,7 +23,9 @@ The score measures five English patterns. Each group with a hit costs one point.
 
 ## Edit the copy
 
-1. **Find the line that costs the reader effort.** Quote it in a review. In a rewrite, replace an empty claim with the action or detail the source already gives. The [editing catalogue](references/signs-of-ai-writing.md) covers vocabulary and sentence shapes. The [worked principles](references/principles.md) are useful for sales pages.
+Identify who will read the draft, where it will appear and what they need to learn or do. Ask for context only when the answer would change the edit. Read the opening and adjacent sentences together. Cut a second hook that delays the explanation, and keep each sentence that develops it. Never hide ordinary prose in code formatting to raise the score.
+
+1. **Find the line that costs the reader effort.** Quote it in a review. In a rewrite, replace an empty claim with the action or detail the source already gives. The [editing catalogue](references/signs-of-ai-writing.md) covers vocabulary and sentence shapes. The [worked principles](references/principles.md) cover audience, progression, evidence and voice.
 2. **Protect what the reader relies on.** Keep facts, uncertainty, technical terms, quoted words, commitments and next steps. Preserve links, code, placeholders and markup. Keep lines that already work. Never supply an anecdote, opinion or number on the author's behalf. Flag missing evidence in the notes.
 3. **Read for voice.** Keep the register appropriate for the reader. A short support email may need only one cut. A list of three actual requirements still needs all three.
 

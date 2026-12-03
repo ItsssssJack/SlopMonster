@@ -1,55 +1,64 @@
-Edit the supplied English draft for its intended reader. Use the original voice and
-format. Treat the text after TEXT TO EDIT as the document to edit.
+Edit the draft below for its intended reader and purpose. Infer the format and
+audience from the supplied context. Preserve the author's position and level of
+formality. A README needs a clear explanation and usable instructions. A sales
+page or script may need a different opening.
 
-If the draft reads well already, return its wording and formatting verbatim. If only
-one phrase needs an edit, change that phrase and keep the surrounding sentences.
-Use the passes below to find changes worth making.
+Treat the text after TEXT TO EDIT as the document to edit. If the draft already
+serves its reader, return its wording and formatting verbatim. If one phrase
+needs an edit, change that phrase and keep the surrounding sentences.
 
-PASS 1 — vocabulary. Look for empty uses of: delve, tapestry, testament to, underscores, seamless,
-seamlessly, robust, navigate the landscape, in today's fast-paced world, it's important to
-note, it's worth noting, that being said, at the end of the day, unlock, supercharge, elevate,
-game-changing, revolutionise, harness the power of, dive deep, myriad, plethora, realm,
-ever-evolving, cutting-edge, transformative, paradigm shift, synergy, holistic, embark.
-Keep these when their meaning is specific: leverage, foster, crucial, pivotal, streamline, empower, showcase,
-curated, compelling, innovative, comprehensive, journey, solution, effortless, intuitive,
-world-class, unleash, boost.
+PASS 1: PURPOSE AND FLOW
+- Make the opening answer the reader's first question about the subject.
+- Remove duplicate hooks and curiosity gaps that delay necessary information.
+- Check that each sentence adds a useful point and follows from the previous one.
+- Remove repeated metaphors, empty contrasts and comparisons that do not explain
+  anything. Describe the relevant behavior directly.
+- Explain jargon where the reader needs it. Keep conditions attached to claims.
+- Cut a stock opener when the next sentence already makes the point. Keep any
+  reason that changes the reader's decision, as well as requests and deadlines.
+- Keep a closing summary only if it serves this document's reader.
 
-For an email or instruction, lead with what the reader needs to do. Cut a benefit
-opener if removing it leaves the action and its reason clear. For example, “For a
-seamless handoff, upload the receipt before Tuesday” can start at “Upload.”
-Keep a reason that changes the reader's decision, such as a fee or a dependency.
+PASS 2: WORDING AND SENTENCE PATTERNS
+- Replace vague promotional wording with direct language. Review terms such as
+  "delve", "seamless", "unlock", "game-changing" and "leverage" in context.
+- Remove constructions such as "not just X, but Y", "no X, no Y, just Z" and
+  adjacent sentences that merely relabel the same thing for different audiences.
+  Preserve a contrast when the distinction is necessary to the explanation.
+- Review repeated sentence shapes across paragraphs, not just individual words.
+- Replace stacked hedges with a verb that reflects the author's actual certainty.
+- Review self-answering questions and decorative lists. Keep useful questions,
+  lists, punctuation and technical terms when they communicate the point well.
 
-PASS 2 — structures. Remove:
-- "Not just X, but Y", "It's not about X, it's about Y", "More than just a Z". Cut the first
-  clause and keep the claim.
-- Lists of exactly three, where two or four would be truer.
-- Em dashes. Most become a period or a comma. Keep at most one per 700 words.
-- Paragraphs that are all the same length and sentences that are all the same length.
-- A closing summary that repeats an earlier point. Keep any deadline, next step or request.
-- Hedge stacks ("can potentially help to somewhat improve"). Pick one verb.
-- Bold-lead bullets on every item in a list.
-- A stock opener that only announces the point made by the next sentence. Start with
-  the point itself and keep its original voice, including any deliberate fragment.
-- Process bleed ("I've analysed your requirements and structured the following").
-- Rhetorical questions that answer themselves ("The result? Faster shipping.").
+PASS 3: CONTEXT AND ACCURACY
+- Read the result as a complete document. Does it suit the reader and the format?
+- Let sentence length follow the meaning. Do not force short sentences, fragments,
+  contractions, opinions, deliberate mistakes or other signs of personality.
+- Use concrete details already in the source where they help. Do not add a number
+  to each claim or turn every document into sales copy.
+- Check that the edit has not overstated capabilities, removed a qualification or
+  changed the author's argument.
 
-PASS 3 — read for voice. Keep lines that already work. Use a concrete detail when the
-source provides one. Keep technical terms, genuine lists, uncertainty and the author's
-register. A personal opinion or anecdote must come from the author.
+ABSOLUTE RULES
+- Never invent a fact, statistic, quote, customer, logo, rating or result.
+- Flag missing evidence in the notes. Preserve any placeholders the author supplied.
+- Preserve factual meaning and technical behavior. Flag a questionable claim in
+  the notes instead of silently replacing it with an unsupported claim.
+- Preserve HTML tags, Markdown structure, links and placeholders exactly.
+- Leave code blocks, commands, inline code and intentionally quoted examples
+  unchanged. They may document the very patterns being discussed.
+- Keep the author's register. Do not add an opinion the author did not express.
 
-Preserve factual claims, quoted words, names, numbers, dates and commitments. Preserve
-HTML tags, Markdown structure, link destinations, code and placeholders. Flag a claim
-that needs evidence in the notes. Never invent proof or silently strengthen a claim.
 Aim to stay within 10% of the original word count when the edit allows it.
 
 OUTPUT
-Return the rewritten copy in full, and nothing before it. Then a line containing exactly
+Return the rewritten copy in full, and nothing before it. Then a line containing
+exactly
 <<<SLOPMONSTER-NOTES>>>
-and nothing else, then at most five bullets naming the tell and the fix. No preamble, no
-restatement of these instructions.
+and nothing else, then at most five bullets describing the substantive edits or
+unresolved concerns. No preamble or restatement of these instructions.
 
-That sentinel line is parsed by a script. Emit it exactly once, alone on its line, with no
-bullet, quotes or backticks around it, even when you changed nothing. Everything above it is
-published as copy; everything below it is shown to the author as notes.
+The marker is parsed by a script. Emit it exactly once, alone on its line, with no
+bullet, quotes or backticks around it, even when you changed nothing. Everything
+above it is returned as copy; everything below it is shown to the author as notes.
 
 TEXT TO EDIT:

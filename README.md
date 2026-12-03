@@ -1,73 +1,59 @@
 # SlopMonster
 
-![The five SlopMonster mascots in a line-up, one for each rule it scores you on](docs/img/hero.png)
+![The five SlopMonster mascots, one for each scoring category](docs/img/hero.png)
 
-**Turn AI-written copy into copy a human would ship.**
+SlopMonster checks English writing for common AI writing patterns and provides
+instructions for editing the draft. Use it on a README, a landing page, an email or
+a script.
 
-AI writing has a smell. `delve`, `seamless`, `unlock`, `it's not just a tool, it's a
-journey`. Readers catch it now, and a page that smells of it is a page they stop
-trusting.
+The Python checker reports matches in five categories and gives the text a score
+out of 5. The editing workflow asks an AI agent to review the draft for its intended
+reader, revise it, and request an independent editing pass from Codex.
 
-Most tools that fix this are built on the same public research. This one adds the two
-things the others skip.
-
-**It scores your copy out of 5 and it can fail your build.** No opinions, no vibes, just
-patterns. Developers call this a linter. Everyone else can call it a checker that will
-not let you ship.
-
-**A fresh Codex pass edits your rewrite.** The wrapper gives the new session the draft and editing instructions, then returns its final copy. Use the scorer on its own when you only need a review.
-
-Works on English landing pages, READMEs, emails and scripts.
-
-## The loop
-
-1. Score the original and inspect the flagged lines.
-2. Rewrite the passages that make the reader work. Keep concrete details the author can support.
-3. Run the independent edit and check the result against the source.
-4. Score the finished copy. The build gate requires 5/5. If an edit would change the meaning, keep the wording and explain the remaining hit.
-
-## Receipts, not claims
-
-A real run on seven verbatim sentences of Jasper.ai's live homepage (29 Aug 2026):
-
-| | score |
-|---|---|
-| Their copy, as fetched | **3/5** — `unlock`, `empower`, four rule-of-three lists |
-| After one pass through this loop | **5/5** — meaning intact, length within 10%, nothing invented |
-
-Every command and its exact output: [`examples/jasper-live-run.md`](examples/jasper-live-run.md).
-Their copy is quoted for criticism and remains theirs; the MIT licence below covers this
-repo's own code and prose.
+A score of 5/5 means the checker found no scored matches. You still need to review
+whether the text makes sense, supports its claims and gives the reader what they
+came for. The previous version of this README passed while using repetitive
+metaphors and vague contrasts. That exposed a gap in the editing guidance.
 
 ## Quick start
 
+The checker uses Python 3 and its standard library. It needs no API key or packages
+to install.
+
 ```bash
-git clone https://github.com/3pepe3/SlopMonster && cd SlopMonster
+git clone https://github.com/3pepe3/SlopMonster
+cd SlopMonster
 
-# score anything
+# Check a short draft.
 python3 tools/deslop.py --text "It's not just a tool, it's a game-changing journey."
-# → score 3/5, names both tells, exits 1
+# Scores 3/5 and exits with status 1.
 
-# score the body copy in an HTML file
-python3 tools/deslop.py index.html --view hero  # just the element with id="hero"
-python3 tools/deslop.py index.html
-
-# score a markdown file (skips code spans, fenced blocks and struck-through text)
+# Check a Markdown file.
 python3 tools/deslop.py README.md
 
-# cleanse a draft with a fresh Codex pass, then re-score
-tools/cleanse.sh draft.md > cleansed.md && python3 tools/deslop.py cleansed.md
-
-# your numbers are real and you can evidence them? stop the proof rule blocking the build
-python3 tools/deslop.py index.html --allow-proof
-
-# changed a regex? this is what catches a silently half-blind catalogue
-python3 tools/test_deslop.py
+# Check text extracted from an HTML file.
+python3 tools/deslop.py index.html
 ```
 
-Use `-` to read plain text from stdin. Add `--markdown` to score Markdown from stdin, a literal, or a file with another extension. Files ending in `.txt` use plain text and `.md` uses Markdown. Other files use the HTML parser. It skips scripts, styles, templates, the document head and elements carrying the HTML `hidden` attribute. For a scoped check, use an explicit closing tag. CSS visibility and JavaScript-rendered content require a browser.
+Each category with a match costs one point, regardless of how many matches it
+contains. The command exits with status 0 at 5/5 and status 1 below 5/5. Empty input
+also fails. Checking a file leaves its contents unchanged.
 
-Run `python3 tools/deslop.py --help` for the options. Exit 0 means 5/5. Exit 1 means a rule fired. Exit 2 means an input or usage error. The catalogue covers English. Five points means the scorer saw no blocking patterns in that input. Authorship and factual accuracy require other evidence.
+For Markdown, the checker skips fenced code blocks, inline code, images and
+struck-through examples. For HTML, it removes tags and script/style contents. It
+doesn't render the page, so text hidden by CSS can still be included.
+
+## Edit a draft
+
+Give your agent [SKILL.md](SKILL.md) and the draft. Include the intended audience
+and where the writing will appear if those are unclear from the text.
+
+1. Run the checker to identify the patterns it recognizes.
+2. Review the draft's purpose and order. A README should explain the tool and show
+   how to use it. An email should make its reason for writing clear.
+3. Rewrite unclear or repetitive passages. Check that each sentence adds useful
+   information and that claims match the supplied facts.
+4. Run a fresh Codex pass, compare against the original and score the finished copy.
 
 ### Review an edit against its source
 
@@ -151,210 +137,91 @@ On success stdout contains the copy and stderr carries the notes. If the model o
 
 Read the edited draft beside the original. Check that each number still matches its source and the reader still knows what to do next. Then run the scorer on the edited file.
 
-## What the scorer hunts
+## What the checker flags
 
-Five groups. Trip one and you lose a point. Below 5/5 the command exits red, so a build can
-stop on it.
+The current score has five categories:
 
-Four groups strip the AI accent. The fifth flags numeric claims for the author to verify.
-
-Every before and after below is a real line from the Ridgeline Roofing build. Struck
-through is what the first draft said. Bold is what shipped. The full record:
-[`examples/ridgeline-roofing.md`](examples/ridgeline-roofing.md).
-
-Every specimen on this page sits in `code formatting` or is struck through. That is not
-decoration. A literal is not copy, so `deslop.py` skips both when it reads a `.md` file,
-which is how this README passes the scorer it documents.
-
-![Rule 1, AI vocabulary: delve, leverage, seamless, unlock](docs/img/rule-1-vocab.png)
-
-**1. AI vocabulary.** Words that turn up far more in AI writing than in human writing.
-
-There are two lists and they work differently.
-
-The first list is matched by root. So `elevate` also catches `elevates`, `elevated` and
-`elevating`. This matters more than it sounds. Sales pages are written in the third person.
-`Acme elevates your workflow` is the commonest form of the word, and exact matching
-walked straight past it.
-
-The second list holds words that have an honest everyday meaning too. `crafted`, `harnessing`,
-`landscape`, `journey`. Those are matched word for word instead. So "we craft furniture by
-hand" stays clean, though a literal use of a listed word can still be flagged.
-
-The fix is a plainer word. Not a posher synonym for the same idea.
-
-> ~~We leverage industry-leading materials to deliver unparalleled protection.~~
-> **We source materials from manufacturers who test for wind, hail and sun.**
-> `leverage`, `deliver`, `unparalleled`. Every one of them means nothing and costs a line.
-
-![Rule 2, AI constructions: "not just a tool, it's a journey"](docs/img/rule-2-phrases.png)
-
-**2. AI constructions.** This group catches sentence shapes, not single words.
-
-A shape is a pattern you can fill with anything. `not just X, but Y` is the loudest one in
-English right now. Once you see it you cannot stop seeing it.
-
-There are 17 shapes in the list. Things like `that's where X comes in`, `say goodbye to`
-and `whether you're X or Y`, stacked hedges such as `could potentially`, and questions
-the writer then answers themselves.
-
-Both the short and long forms are checked, "it's" and "it is". Formal register is not a
-clever disguise. It is the default thing a model writes.
-
-Shapes are worth more than words, because a page can pass a vocabulary check and still read
-like a machine wrote it.
-
-> ~~Not just a roof, but peace of mind.~~
-> **A written scope and a fixed number before anyone climbs a ladder.**
-> The shape promises a reveal, then hands you an abstraction.
-
-![Rule 3, punctuation cadence: two em dashes in one sentence](docs/img/rule-3-punctuation.png)
-
-**3. Punctuation cadence.** Two em dashes inside one sentence.
-
-One dash in a paragraph is punctuation. Three is a tic. Models reach for them at roughly
-three to five times the human rate.
-
-The check only looks inside a 220 character window, and that limit is doing real work.
-Interface text has no full stops. Nav items, buttons and labels all run together, so a
-naive sentence split treats a whole page as one sentence and the rule then fires on
-everything. A scorer that cries wolf gets switched off, so the window stays.
-
-Four hyphenated compounds in a single window also trigger this rule.
-
-The semicolon check fires when the count exceeds the larger of three or one per 1,200
-characters (rounded down). Two semicolons in a long technical document is a style, not a tell.
-
-> ~~Our team — trained, certified and local — is ready to help.~~
-> **Thirty-eight on the crew, factory-trained for every material we install.**
-> The dashes were hiding the fact that the sentence had no information in it.
-
-![Rule 4, rule-of-three rhythm: "faster, smarter, and better"](docs/img/rule-4-rhythm.png)
-
-**4. Rule-of-three rhythm.** Three items in a row. `faster, smarter, and better`.
-
-Three adjectives is a rhythm, not an argument. One tricolon is rhetoric. Three of them on a
-page is a machine. A tricolon is just the posh name for a three-item list.
-
-This check is deliberately narrow, and only two shapes fire it. With the Oxford comma it
-needs three single words. Without it, the third item has to be a short phrase that ends the
-clause.
-
-The narrowness is the point. "Inspection, repair and replacement for homes and commercial
-buildings" is three real things a roofer does, and it scores clean. Flagging that would be
-crying wolf, and the next person would turn the scorer off.
-
-> ~~Trusted, reliable and built to last.~~
-> **Six nails per shingle, every shingle.**
-> One specification beats three adjectives every time. Nobody invents a line like that,
-> because invented copy does not know it.
-
-![Rule 5, sales and marketing: the rewrite built on Krug, Priestley and Hormozi](docs/img/rule-5-conversion.png)
-
-**5. Sales & marketing.** The first four rules get the robot out. This one asks the harder
-question. Does the line sell anything?
-
-Clean copy that says nothing is still a dead page. Two things run here.
-
-**The hard rule: never invent proof.** No customer counts, no testimonials, no ratings the
-business has not earned. The scorer flags any number sitting next to a people-noun, like
-`10,000+ happy users`. It is deliberately trigger-happy. A false alarm costs you ten
-seconds. A miss puts a claim on your site that you cannot back. If your number is real and
-you can evidence it, `--allow-proof` drops it to a warning and still prints the hits.
-
-Fake proof is a sales failure before it is a writing failure. Nobody buys from a page they
-have caught lying.
-
-> ~~Loved by 10,000+ happy homeowners.~~
-> **Project names and photography are placeholders. Swap in your own jobs before this goes live.**
-> Say the slot is empty. It reads as confidence, not weakness.
-
-> ~~The area's most trusted roofing experts.~~
-> **Roofing, and only roofing, since 2001.**
-> "Most trusted" cannot be checked, so the reader discounts it. A date cannot be argued with.
-
-**Where the lines come from.** Four sources. If a sentence cannot name its source, it does
-not go on the page.
-
-1. **What the trade actually does.** The strongest source by a mile. "Six nails per
-   shingle" is a real specification with a real failure mode behind it.
-2. **What the customer already fears.** That the price will move. That the yard will be
-   wrecked. That they are being sold a whole roof for a flashing problem.
-3. **What the competition will not say.** Refusals travel further than promises. "We do not
-   do overlays" positions you and disqualifies the wrong customer in one line.
-4. **The lines that were already good.** "From first call to final nail" arrived written in
-   the wireframe and beat every rewrite. It stayed.
-
-**The named work behind the rewrite:**
-
-| Who | What this takes |
+| Category | What it checks |
 |---|---|
-| **Steve Krug**, *Don't Make Me Think* (2000) | every line the reader has to decode is a line they skip |
-| **Daniel Priestley**, pitch order | open on the problem and the insight, never the product |
-| **Alex Hormozi**, the offer side | named pain, checkable specificity, proof you actually own |
+| Vocabulary | Listed words such as `delve` and `seamless`, including selected word forms. |
+| Sentence patterns | Listed constructions such as `not just X, but Y`, stacked hedges and certain self-answering questions. |
+| Punctuation | Repeated em dashes or stacked hyphenated compounds within a 220-character window in a sentence, plus semicolon density. |
+| Three-item lists | Two specific list patterns that often occur in promotional copy. |
+| Possible unsupported proof | Numbers near nouns such as `users` or `customers`. The checker cannot verify the claim. |
 
-Those three plus the category benchmark become five working principles, each with a real
-before and after: [`references/principles.md`](references/principles.md).
+The patterns are in [tools/deslop.py](tools/deslop.py). The broader editing
+catalogue is in [references/signs-of-ai-writing.md](references/signs-of-ai-writing.md).
+Some entries in that catalogue require editorial judgment and have no automated
+check.
 
-## A full worked example
+If a flagged customer count is accurate and you have evidence for it, use:
 
-The Ridgeline Roofing build: a Lorem-ipsum wireframe to a shipped site, with every
-headline's before → after, the six tells caught in first drafts, and the verify-or-mark
-pass on every number. This is the file that teaches:
-[`examples/ridgeline-roofing.md`](examples/ridgeline-roofing.md).
+```bash
+python3 tools/deslop.py index.html --allow-proof
+```
 
-## The one hard rule
+This option still reports proof matches but removes their score penalty. It
+doesn't check the evidence. In this mode, 5/5 can include proof warnings.
 
-**Never invent proof.** No user counts, no testimonials, no ratings you have not earned.
-If a claim needs evidence, flag it in the notes. The lift
-from a fabricated number is smaller than the lift from real specificity, and it is the
-one mistake with no route back.
+## Review beyond the score
 
-And this skill will never claim to "beat AI detectors". Detectors are noise. The target
-is a human reader's gut.
+Read the draft in the context where someone will encounter it. Check these points
+before accepting an edit:
 
-This file passes its own scorer. `python3 tools/deslop.py README.md` scores **5/5**, and
-it is the same catalogue and the same regexes that score your landing page. Nothing was
-softened to get there. The specimens are marked as literals, in `code` or struck through,
-and the prose around them had to be written clean like anything else.
+- **Audience and purpose:** Does it answer the reader's likely questions at the
+  right level of detail? Explain technical terms where they first matter.
+- **Opening:** Does the first paragraph explain the subject or establish a useful
+  reason to keep reading? Avoid adding a second hook that delays the explanation.
+- **Progression:** Does each sentence build on the previous one? Remove repeated
+  metaphors and contrasts that add no information.
+- **Claims:** Can you support each factual statement? Describe optional behavior
+  with its conditions. For example, a command's failure status only stops a
+  workflow if that workflow is configured to act on it.
+- **Voice:** Does the wording suit the author and format? Contractions are fine
+  where natural. Forced fragments and invented opinions can make the edit worse.
 
-## What this is built on
+See [references/principles.md](references/principles.md) for more editing guidance
+and examples. Never add a statistic or testimonial to make a sentence sound
+specific. If information is missing, flag it for the author.
 
-All sources named in [`references/sources.md`](references/sources.md):
-Wikipedia's *Signs of AI writing* (WikiProject AI Cleanup) as the canonical catalogue,
-plus four MIT-licensed open-source humanizers: `blader/humanizer`,
-`harshaneel/humanize`, `lguz/humanize-writing-skill`, `haidrrrry/humanize-ai-writing`.
-The rewrite principles come from Krug, Priestley and Hormozi. Detector-bypass repos are
-deliberately excluded.
+### Limits
+
+The checker uses English patterns and has no language detection. Text in another
+language can score 5/5 because those patterns don't match.
+
+It can flag ordinary wording and miss poor writing. It cannot determine who wrote
+the text, verify facts or judge whether a hook suits the audience. Use its findings
+as prompts for review. A passing score alone doesn't establish writing quality.
+
+## Optional CI check
+
+You can run the checker in continuous integration (CI), the automated checks a
+repository runs when code changes. Because a score below 5/5 returns a failure
+status, a workflow that runs the command can fail on flagged copy.
+
+This repository's [workflow](.github/workflows/slop.yml) runs the regression tests
+and checks both this README and a sample file. Copy it to your repository and set
+the file paths you want checked. Blocking a merge or deployment requires your own
+repository rules or deployment configuration.
+
+```bash
+python3 tools/test_deslop.py
+bash tools/test_cleanse.sh
+python3 tools/deslop.py README.md
+```
 
 ## Test an editing prompt
 
 Run `python3 tools/test_preservation.py` to make six live Codex calls with synthetic drafts. It checks a support email, a technical warning and a paragraph with a distinctive voice. Each clean draft should come back verbatim. Each paired draft adds one removable opener and should come back with only that opener removed. The ordinary regression suites run offline.
 
-## Repo map
+## Examples and sources
 
-```
-SKILL.md                            the agent skill — the whole loop as instructions
-tools/deslop.py                     the scorer. stdlib, no deps, exits red below 5/5
-tools/test_deslop.py                regression suite for the five scoring rules
-tools/copy_input.py                 prose extraction and source line mapping
-tools/editorial.py                  source comparison and SEO reports
-tools/reader.py                     blind reading and comparison with a brief
-tools/resume_export.py              PDF and DOCX reading order and reference checks
-tools/codex_pass.py                 bounded Codex process and final-message handling
-tools/test_review.py                offline export, reader and claim-change checks
-tools/test_editorial.py             offline CLI tests for the editorial reports
-tools/test_preservation.py          optional live check, six fresh Codex edits
-tools/cleanse.sh                    shell entry point for the independent Codex edit
-tools/cleanse.py                    runs Codex and separates the final copy from notes
-tools/test_cleanse.sh               offline tests for the wrapper and its exit codes
-.github/workflows/slop.yml          the build gate, ready to copy
-prompts/cleanse.txt                 the exact instruction the cleanse model gets
-references/signs-of-ai-writing.md   editorial examples for the five scoring groups
-references/principles.md            the five rewrite principles, each with a real pair
-references/sources.md               every source this stands on
-examples/ridgeline-roofing.md       full site build, every line before → after
-examples/jasper-live-run.md         unedited live run: 3/5 → 5/5 on a real page
-```
+- [Jasper homepage excerpt](examples/jasper-live-run.md): a recorded editing run
+  with the commands and output from that run. Scores can change as rules change.
+- [Ridgeline Roofing](examples/ridgeline-roofing.md): a longer worked example with
+  before-and-after copy. Check any business facts before reusing a line.
+- [Source list](references/sources.md): Wikipedia's *Signs of AI writing* and the
+  open-source humanizer projects used to assemble the catalogue. The marketing
+  guidance also draws on Steve Krug, Daniel Priestley and Alex Hormozi.
 
-MIT. Same as the humanizers it stands on.
+Created by Jack Roberts. [Original SlopMonster](https://github.com/ItsssssJack/SlopMonster) · [MIT license](LICENSE).
