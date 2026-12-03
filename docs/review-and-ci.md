@@ -76,5 +76,7 @@ A consumer already using the scorer’s exit status can keep its gate. A dashboa
 | Text extraction or unexpected source lines | [HTML and Markdown input handling](../tools/slopmonster/copy_input.py) |
 | The independent model edit | [Shell command](../tools/cleanse.sh), [editing prompt](../prompts/cleanse.txt) and [offline wrapper tests](../tests/test_cleanse.sh) |
 | Reproducing a job, email or blog workflow | [Offline demo](../examples/try-workflows.sh) and [workflow guide](workflows.md) |
+| Installing the skill or choosing Whisper models | [Terminal installer](../tools/install_tui.py) and [keyboard tests](../tests/test_install_tui.py) |
+| Checking model downloads or language compatibility | [Audio setup](../tools/setup_whisper.py), [pinned model files](../tools/slopmonster/whisper_models.json) and [setup tests](../tests/test_setup_whisper.py) |
 
 To check a local change, run the [offline verification commands](commands.md#verification). The separate live preservation test makes six Codex calls and compares the returned text against fixed drafts.

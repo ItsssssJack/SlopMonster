@@ -27,6 +27,8 @@ jobs:
           python3 tests/test_review.py
           python3 tests/test_speech.py
           python3 tests/test_install_release.py
+          python3 tests/test_setup_whisper.py
+          python3 tests/test_install_tui.py
 
       # The copy/notes split is what keeps the model's change notes out of
       # cleansed.md. No model calls, so it runs here like any other unit test.

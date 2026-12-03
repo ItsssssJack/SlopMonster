@@ -92,16 +92,21 @@ class SpeechTests(unittest.TestCase):
 class ClockValue(float):
     pass
 class WhisperModel:
+    supported_languages = ["en"]
     def __init__(self, path, *, device, compute_type, local_files_only):
         assert device == 'cpu' and compute_type == 'int8' and local_files_only
     def transcribe(self, audio, *, language, word_timestamps):
-        assert language == 'en' and word_timestamps
+        assert language in ('en', None) and word_timestamps
         word = SimpleNamespace(word='Ada', start=ClockValue(0), end=ClockValue(.5))
         return iter([SimpleNamespace(text='Ada', words=[word])]), None
 """)
             result = subprocess.run([*CLI, 'transcribe', str(audio), '--model', work, '--language', 'en'],
                                     env=dict(os.environ, PYTHONPATH=work), capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
+            for lang, expected in [('auto', 2), ('EN', 0), ('es', 2)]:
+                run = subprocess.run([*CLI, 'transcribe', str(audio), '--model', work, '--language', lang],
+                                     env=dict(os.environ, PYTHONPATH=work), capture_output=True, text=True)
+                self.assertEqual(run.returncode, expected, run.stderr)
             captions = cli('captions', '-', '--format', 'srt', stdin=result.stdout)
             self.assertEqual(captions.returncode, 0)
             self.assertIn('00:00:00,000 --> 00:00:00,500\nAda', captions.stdout)
