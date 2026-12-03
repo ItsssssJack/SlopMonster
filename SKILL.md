@@ -7,7 +7,7 @@ description: Review writing for its intended reader, check common AI writing pat
 
 Edit the supplied draft for its audience and purpose. The workflow supports
 READMEs, landing pages, emails and scripts. Use the checker to locate known
-patterns, then review the writing in context. A score of 5/5 means no scored
+patterns, then review the writing in context. A score of 6/6 means no scored
 patterns matched; it does not establish that the copy is clear or accurate.
 
 ## Step 1: Establish the context and run the checker
@@ -27,12 +27,14 @@ python3 tools/deslop.py page.html --view view-site
 python3 tools/deslop.py --text "paste a draft"
 ```
 
-The checker scores five categories: vocabulary, sentence patterns, punctuation,
-three-item lists and possible unsupported proof. Each category with a match costs
-one point. Below 5/5 it exits with status 1. Empty input also fails.
+The checker scores six categories: vocabulary, sentence patterns, punctuation,
+three-item lists, possible unsupported proof and clause pairing. Each category with a match costs
+one point. Below 6/6 it exits with status 1. Empty input also fails.
 
 For Markdown, use the file path so code and quoted specimens are handled as
 Markdown. The rules are English only and do not detect the input language.
+
+For spoken scripts, run `python3 tools/despeak.py script.txt` on plain text. Preserve line breaks and report advisory findings in context. [Voiceover example](README.md#read-a-voiceover-script-aloud)
 
 ## Step 2: Review and rewrite
 
@@ -104,7 +106,7 @@ python3 tools/deslop.py cleansed.md
 ```
 
 Aim to resolve the checker findings while preserving the intended meaning. Report
-any justified exceptions. The final editorial review is required even at 5/5.
+any justified exceptions. The final editorial review is required even at 6/6.
 
 If you change a regex, run `python3 tools/test_deslop.py`. If you change the cleanse
 script, run `bash tools/test_cleanse.sh`.

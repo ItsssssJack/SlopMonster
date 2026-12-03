@@ -14,17 +14,25 @@ jobs:
       # The catalogue is regexes, so the regression suite is the only thing
       # standing between a tweak and a silently half-blind linter.
       - name: Regression tests
-        run: python3 tools/test_deslop.py
+        run: |
+          python3 tools/test_deslop.py
+          python3 tools/test_despeak.py
 
       # The copy/notes split is what keeps the model's change notes out of
       # cleansed.md. No model calls, so it runs here like any other unit test.
       - name: Cleanse split tests
         run: bash tools/test_cleanse.sh
 
-      - name: Lint the README
-        run: python3 tools/deslop.py README.md
-
       # This is the gate itself, copied as-is into your own repo: point it at
-      # whatever file holds your shipped copy. Non-zero below 5/5 fails the build.
+      # whatever file holds your shipped copy. Non-zero below 6/6 fails the build.
       - name: Lint the shipped copy
         run: python3 tools/deslop.py --text "$(cat examples/gate-sample.txt)"
+
+      # The README claims it passes the scorer it documents. Asserting that in
+      # prose is how it quietly stopped being true; rule 6 caught four sentences
+      # of its own cadence. Enforce it instead.
+      - name: The docs pass their own scorer
+        run: |
+          for f in README.md SKILL.md references/*.md examples/*.md; do
+            python3 tools/deslop.py "$f"
+          done

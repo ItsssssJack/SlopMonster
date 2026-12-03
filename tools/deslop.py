@@ -8,12 +8,14 @@
 This reads only what a visitor can SEE: it strips <script>, <style>, and every HTML
 tag, so it scores the words on the page rather than the markup around them.
 
-Scoring is out of 5. Below 5 exits non-zero. That is deliberate — "mostly clean"
+Scoring is out of 6. Below 6 exits non-zero. That is deliberate — "mostly clean"
 copy is how a page ends up sounding like every other AI page on the internet.
 """
 import html as _html   # aliased: `visible_text` takes a parameter named `html`
 import re
 import sys
+
+from clause_pairing import clause_pairing
 
 # ── the catalogue ────────────────────────────────────────────────────────────
 # Grouped by why they are a tell, because the fix differs per group.
@@ -127,6 +129,22 @@ PROOF = re.compile(
     re.I)
 
 
+def _sentences(text):
+    """Split on terminal punctuation. Every rule that judges a sentence uses this."""
+    return re.split(r'(?<=[.!?])\s+', text)
+
+
+def _windows(s, size=220):
+    """A sentence in fixed slices.
+
+    UI strings — nav items, quiz options, labels — carry no terminal
+    punctuation, so a naive split merges a whole page into one "sentence" and
+    any density rule then fires on every page. Slicing caps the damage.
+    """
+    for i in range(0, max(1, len(s)), size):
+        yield s[i:i + size]
+
+
 def normalise(t):
     """Fold the typographic variants back to the plain ones the rules match.
 
@@ -208,8 +226,12 @@ def markdown_prose(md):
     return normalise(md)
 
 
+MAX_SCORE = 6
+
+
 def audit(text):
-    hits = {'vocab': [], 'phrases': [], 'punctuation': [], 'rhythm': [], 'proof': []}
+    hits = {'vocab': [], 'phrases': [], 'punctuation': [], 'rhythm': [], 'proof': [],
+            'pairing': [], 'echo': []}
     low = text.lower()
 
     for w in VOCAB:
@@ -232,16 +254,14 @@ def audit(text):
     # labels) carry no terminal punctuation, so a naive sentence split merges the
     # whole page into one "sentence" and this rule fires on every page. Ask me how
     # I know. A linter that cries wolf gets switched off.
-    for s in re.split(r'(?<=[.!?])\s+', text):
-        for i in range(0, max(1, len(s)), 220):
-            window = s[i:i + 220]
+    for s in _sentences(text):
+        for window in _windows(s):
             if window.count('—') >= 2:
                 hits['punctuation'].append(('two or more em-dashes in one sentence',
                                             window[:70].strip()))
                 break
-    for s in re.split(r'(?<=[.!?])\s+', text):
-        for i in range(0, max(1, len(s)), 220):
-            window = s[i:i + 220]
+    for s in _sentences(text):
+        for window in _windows(s):
             found = COMPOUND.findall(window)
             if len(found) >= COMPOUND_FLOOR:
                 hits['punctuation'].append((f'{len(found)} hyphenated compounds stacked '
@@ -271,18 +291,25 @@ def audit(text):
     for m in PROOF.finditer(text):
         hits['proof'].append(m.group(0).strip())
 
+    hits['pairing'], hits['echo'] = clause_pairing(text)
+
     return hits
 
 
 def report(hits, label='', allow_proof=False):
-    weights = {'vocab': 1, 'phrases': 1, 'punctuation': 1, 'rhythm': 1, 'proof': 1}
+    weights = {'vocab': 1, 'phrases': 1, 'punctuation': 1, 'rhythm': 1, 'proof': 1,
+               'pairing': 1,
+               # Weight 0 is the same mechanism --allow-proof already uses: the
+               # hits print, they just never move the score. The two loose
+               # clause-pairing shapes live here permanently.
+               'echo': 0}
     if allow_proof:
         # The one rule a regex cannot judge: it sees a number beside a noun, not
         # whether you can evidence it. --allow-proof still prints the hits, but
         # stops a true, defensible claim from blocking a green build forever.
         weights['proof'] = 0
     failed = [k for k, v in hits.items() if v]
-    score = 5 - sum(weights[k] for k in failed)
+    score = MAX_SCORE - sum(weights[k] for k in failed)
     score = max(0, score)
 
     titles = {
@@ -291,11 +318,13 @@ def report(hits, label='', allow_proof=False):
         'punctuation': 'punctuation cadence',
         'rhythm': 'rule-of-three rhythm',
         'proof': 'possible invented proof',
+        'pairing': 'aphoristic clause-pairing',
+        'echo': 'clause echo and flat splice (advisory, not scored)',
     }
 
     if label:
         print(f'── {label}')
-    for k in ('proof', 'phrases', 'vocab', 'punctuation', 'rhythm'):
+    for k in ('proof', 'phrases', 'vocab', 'punctuation', 'rhythm', 'pairing', 'echo'):
         if not hits[k]:
             continue
         print(f'  {titles[k]}:')
@@ -305,8 +334,8 @@ def report(hits, label='', allow_proof=False):
         if len(hits[k]) > 8:
             print(f'    · …and {len(hits[k]) - 8} more')
 
-    print(f'\n  score {score}/5', end='  ')
-    print('CLEAN' if score == 5 else 'needs a cleanse')
+    print(f'\n  score {score}/{MAX_SCORE}', end='  ')
+    print('CLEAN' if score == MAX_SCORE else 'needs a cleanse')
     return score
 
 
@@ -362,4 +391,4 @@ if __name__ == '__main__':
         sys.exit('deslop: no visible copy to score — empty input')
 
     print(f'{len(text.split())} words of visible copy\n')
-    sys.exit(0 if report(audit(text), allow_proof=allow_proof) == 5 else 1)
+    sys.exit(0 if report(audit(text), allow_proof=allow_proof) == MAX_SCORE else 1)

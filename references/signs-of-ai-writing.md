@@ -4,7 +4,7 @@ This catalogue lists patterns to review while editing. It draws on Wikipedia's
 *Signs of AI writing*, maintained by WikiProject AI Cleanup, and the projects in
 [sources.md](sources.md). These patterns can also appear in human writing.
 
-The five groups correspond to the checker's scoring categories, but some advice
+The six groups correspond to the checker's scoring categories, but some advice
 requires editorial judgment and has no regex check. Read the findings in context.
 The complete automated rules are in `tools/deslop.py`.
 
@@ -80,6 +80,18 @@ claim before using `--allow-proof`, which keeps the warning and removes its scor
 penalty. Check dates and specifications too, even when no rule flags them.
 
 ---
+
+## 6 · Aphoristic clause-pairing
+
+This rule compares short sentences within the same passage. Three patterns can cost one point between them.
+
+| Finding | What to look for |
+| --- | --- |
+| `relabel-pairing` | Two speakers give something different labels, as in `Founders call it hustle. Investors call it burn rate.` |
+| `ordinal-drumbeat` | One sentence opens with a count. The next adds one more using an ordinal and a verb, as in `Four groups check the copy. The fifth checks the price.` Picking one member of the original set stays clean. |
+| `noun-chiasmus` | A clause repeats a noun after an indefinite article, as in `A page that smells of it is a page they stop trusting.` |
+
+The scorer can also print up to five suggestions for review. An `echo-pairing` points to a word shared by adjacent short sentences. A `flat-splice` points to clauses joined by a comma and `and`. Both suggestions carry zero points. Read the second clause for a detail the reader needs before cutting it. [Rule implementation](../tools/clause_pairing.py) · [Original contribution](https://github.com/ItsssssJack/SlopMonster/pull/14)
 
 ## Review the complete draft
 
