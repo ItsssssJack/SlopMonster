@@ -30,6 +30,12 @@ purpose. A README should explain the project early. A sales page may need to
 establish a customer problem before describing the offer. Neither approach calls
 for invented evidence.
 
+## Contributions to this fork
+
+Ben George identified repeated clause patterns that passed the original five rules. Ryan Bundy contributed the sixth rule. The fork adapts it to report source lines and respect paragraph boundaries. [Issue #10](https://github.com/ItsssssJack/SlopMonster/issues/10) · [PR #14](https://github.com/ItsssssJack/SlopMonster/pull/14)
+
+Rishabh Rawat proposed the five checks for spoken scripts. The fork implements those checks and adds rehearsal comparison and caption export. Local transcription uses faster-whisper. [Issue #17](https://github.com/ItsssssJack/SlopMonster/issues/17) · [faster-whisper](https://github.com/SYSTRAN/faster-whisper) · [Recording guide](../docs/spoken-scripts.md)
+
 ## The cleanse pass
 
 The independent edit passes the draft to a fresh Codex process. Its instructions preserve concrete claims and the author’s voice. Compare the result against the original before using it. [Editing prompt](../prompts/cleanse.txt) · [Cleanse command](../docs/commands.md#cleanse-a-draft)

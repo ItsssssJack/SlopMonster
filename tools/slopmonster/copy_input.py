@@ -35,6 +35,7 @@ class PageCopy(HTMLParser):
         self.stack = []
         self.parts = []
         self.locations = []
+        self.block_starts = set()
 
     def read(self, source):
         self.source_lines = source.split('\n')
@@ -53,6 +54,7 @@ class PageCopy(HTMLParser):
             selected = self.found = True
         visible = parent_visible and tag not in {'head', 'script', 'style', 'template'} and 'hidden' not in attrs
         if visible and selected and tag in self.blocks:
+            self.block_starts.add(len(self.parts))
             self.append(' ')
         if tag not in self.void:
             self.stack.append((tag, visible, selected))
@@ -63,6 +65,7 @@ class PageCopy(HTMLParser):
             if name == tag:
                 del self.stack[index:]
                 if visible and selected and tag in self.blocks:
+                    self.block_starts.add(len(self.parts))
                     self.append(' ')
                 break
 
@@ -151,13 +154,17 @@ def markdown_prose(md):
     return normalise(markdown_body(markdown_content(md)))
 
 
-def located_text(chunks):
+def located_text(chunks, boundaries, html_blocks, *, paragraphs):
     """Collapse whitespace across HTML fragments while retaining source line positions."""
     pieces, offsets, lines = [], [], []
     length = 0
     pending_space = False
-    for value, first_line in chunks:
+    for part, (value, first_line) in enumerate(chunks):
+        if part in html_blocks:
+            boundaries.append(length)
         for index, line in enumerate(value.splitlines(keepends=True)):
+            if paragraphs and not line.strip():
+                boundaries.append(length)
             for match in re.finditer(r'\s+|\S+', line):
                 if match[0].isspace():
                     pending_space = True

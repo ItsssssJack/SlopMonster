@@ -1,4 +1,4 @@
-"""Editorial checks that run independently of the five-point style score."""
+"""Editorial checks that run independently of the style score."""
 import argparse
 from collections import Counter
 import difflib
@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sys
 
-from copy_input import PageCopy, markdown_body, markdown_content, normalise
+from .copy_input import PageCopy, markdown_body, markdown_content, normalise
 
 
 def read_input(name):

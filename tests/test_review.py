@@ -10,7 +10,7 @@ import unittest
 from zipfile import ZipFile
 
 
-CLI = Path(__file__).resolve().with_name('deslop.py')
+CLI = Path(__file__).resolve().parents[1] / 'tools' / 'deslop.py'
 W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 

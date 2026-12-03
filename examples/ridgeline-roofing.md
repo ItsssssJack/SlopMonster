@@ -101,4 +101,4 @@ python3 tools/deslop.py --text 'Trusted, reliable and built to last.'
 python3 tools/deslop.py --text 'Six nails per shingle, every shingle.'
 ```
 
-The first trips the rhythm rule and exits 1. The second scores 5/5. Before reusing a specification in another project, verify that it applies to that job. [Five rewrite principles](../references/principles.md)
+The first trips the rhythm rule and exits 1. The second scores 6/6. Before reusing a specification in another project, verify that it applies to that job. [Five rewrite principles](../references/principles.md)

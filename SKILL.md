@@ -1,13 +1,13 @@
 ---
 name: slopmonster
-description: Review or rewrite English copy that sounds generic or machine-written. Use for “de-slop this,” “humanize this,” or “does this sound like AI?” across emails, landing pages, READMEs and scripts. Use for comparing drafts, tailoring a résumé or cover letter to a job posting, aligning an email with a request, reviewing keyword placement, running a blind reader test, or checking text recovered from a PDF or DOCX résumé.
+description: Review or rewrite English copy that sounds generic or machine-written. Use for “de-slop this,” “humanize this,” or “does this sound like AI?” across emails, landing pages, READMEs and scripts. Use for comparing drafts, tailoring a résumé or cover letter to a job posting, aligning an email with a request, reviewing keyword placement, running a blind reader test, or checking text recovered from a PDF or DOCX résumé. Use for spoken-script review, rehearsal comparison and timed subtitles.
 ---
 
 # SlopMonster
 
 Match the job to the request. For a review, score the supplied copy and point to the lines that deserve an edit. For a rewrite, return a complete draft in the author's register. If the user asks for copy only, omit the editing notes.
 
-Open the [command reference](docs/commands.md) for exact arguments, input formats and exit codes. The [audience workflows](docs/workflows.md) show how to read results for applications, email and blog posts.
+Open the [command reference](docs/commands.md) for arguments and supported formats. It also explains each exit code. The [worked examples](docs/workflows.md) pair Codex prompts with terminal commands for each audience.
 
 ## Score the draft
 
@@ -18,14 +18,14 @@ python3 tools/deslop.py --lines -             # pasted English prose
 python3 tools/deslop.py --lines --markdown -  # pasted Markdown
 ```
 
-[The scorer](tools/deslop.py) deducts a point for each of five English pattern groups that fires. Exit 0 means 5/5, exit 1 means a group fired and exit 2 means the input could not be scored. Cite the line where a finding begins. Use `--allow-proof` only after verifying every flagged numeric claim. For other languages, give an editorial reading and skip the English score. A style score cannot establish authorship.
+[The scorer](tools/deslop.py) deducts a point for each of six English pattern groups that fires. Exit 0 means 6/6, exit 1 means a group fired and exit 2 means the input could not be scored. Advisory findings do not deduct a point. Cite the line where a finding begins. Use `--allow-proof` only after verifying every flagged numeric claim. For other languages, give an editorial reading and skip the English score. A style score cannot establish authorship.
 
 ## Edit the copy
 
 Identify who will read the draft, where it will appear and what they need to learn or do. Ask for context only when the answer would change the edit. Read the opening and adjacent sentences together. Cut a second hook that delays the explanation, and keep each sentence that develops it. Never hide ordinary prose in code formatting to raise the score.
 
 1. **Find the line that costs the reader effort.** Quote it in a review. In a rewrite, replace an empty claim with the action or detail the source already gives. The [editing catalogue](references/signs-of-ai-writing.md) covers vocabulary and sentence shapes. The [worked principles](references/principles.md) cover audience, progression, evidence and voice.
-2. **Protect what the reader relies on.** Keep facts, uncertainty, technical terms, quoted words, commitments and next steps. Preserve links, code, placeholders and markup. Keep lines that already work. Never supply an anecdote, opinion or number on the author's behalf. Flag missing evidence in the notes.
+2. **Protect what the reader relies on.** Keep facts and qualifications in context. Preserve technical terms and direct quotes along with the commitments and next steps. Keep the links and markup intact, including code and placeholders. Keep lines that already work. Never supply an anecdote, opinion or number on the author's behalf. Flag missing evidence in the notes.
 3. **Read for voice.** Keep the register appropriate for the reader. A short support email may need only one cut. A list of three actual requirements still needs all three.
 
 ## Check the rewrite
@@ -51,6 +51,10 @@ Read the brief and draft first. For a PDF or DOCX résumé, use `python3 tools/d
 - **Job application.** Pull the role and required skills from the posting, then review preferred skills separately. For each requirement, identify a specific project or responsibility in the résumé or the candidate’s supplied background. Use the posting’s wording where that evidence supports it. If the résumé says “Postgres” and describes a migration, “PostgreSQL” is a faithful edit. A database migration alone does not establish experience with PostgreSQL. Surface genuine gaps in the notes. Preserve dates, seniority and the candidate’s role in each outcome.
 - **Email.** Take the subject and requested action from the original message or brief. Use the recipient’s term for the project where it helps them recognize the thread. Check the reply for the answer, who acts next and any deadline the source actually gives. Repeating the project name in every paragraph serves little purpose.
 - **Blog post.** Identify the question behind the search phrase. Read the opening for an answer and the relevant section for evidence or instructions. Use the keyword report below to inspect title and heading placement. Keep an existing title if it describes the article clearly.
+
+## Review speech and recordings
+
+For an English voiceover, run `python3 tools/deslop.py speech` with the script path or stdin. Preserve the speaker’s intended line breaks. Quote the passage and explain what to listen for. For an audio take, use `transcribe` with a local model. Use `rehearsal` to compare the timed words with the script, then quote the timestamp for any changed commitment. For subtitles, use `captions` on a corrected copy of the word-timed transcript. [Recording workflow and examples](docs/spoken-scripts.md)
 
 ## Test what a reader can recover
 

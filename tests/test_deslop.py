@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Regression tests for the linter. Run: python3 tools/test_deslop.py
+"""Regression tests for the linter. Run: python3 tests/test_deslop.py
 
 Two directions, and the second is the one that matters. It is easy to widen a
 regex until it catches everything, so every widening here is paired with a
 must-stay-clean case that would break if the rule got greedy.
 """
+import contextlib
+import io
 import re
 import subprocess
 import sys
 import tempfile
 import os
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+here = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'tools'))
+sys.path.insert(0, here)
+from slopmonster import __version__
 from deslop import (VOCAB, VOCAB_EXACT, audit, visible_text, _root_pattern,
-                    markdown_prose, PROOF)
+                    markdown_prose, PROOF, MAX_SCORE, clause_pairing, report)
 
 fails = []
 
@@ -25,6 +29,28 @@ def check(name, cond, detail=''):
 
 def groups(text):
     return {k for k, v in audit(text).items() if v}
+
+
+# Rule 6 ships an advisory key that never moves the score, so a non-empty
+# `echo` is not a failure. Assertions about what a clean page scores have to
+# ask about the scored keys, or they break on a finding that costs nothing.
+ADVISORY = {'echo'}
+
+
+def scored_groups(text):
+    return groups(text) - ADVISORY
+
+
+def report_score(text):
+    """The number the CLI would print, without the printing."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        return report(audit(text))
+
+
+def pairing(text):
+    """The rule-6 labels alone, scored and advisory kept apart."""
+    scored, advisory = clause_pairing(text)
+    return ([lbl for lbl, _ in scored], [lbl for lbl, _ in advisory])
 
 
 # ── every catalogue word still fires in its own base form ───────────────────
@@ -90,7 +116,6 @@ check('phrase seen through entities', 'phrases' in groups(t))
 check('nbsp becomes a space', visible_text('<p>a&nbsp;b</p>') == 'a b')
 
 # ── the gate: empty input must fail, not pass ───────────────────────────────
-here = os.path.dirname(os.path.abspath(__file__))
 r = subprocess.run([sys.executable, f'{here}/deslop.py', '--text', ''],
                    capture_output=True, text=True)
 check('empty input exits non-zero', r.returncode != 0, f'exit {r.returncode}')
@@ -105,37 +130,44 @@ check('missing file has no traceback', 'Traceback' not in r.stderr, r.stderr[:80
 # never fire, so a page full of tells scores CLEAN. Driven through the CLI on
 # purpose: --text was always fine, the file paths were the blind spot. Both of
 # them: .html goes through visible_text, .md through markdown_prose.
-_dir = tempfile.mkdtemp()
-_tells = ('It\u2019s not just a tool, it\u2019s a platform. Whether you\u2019re a startup '
-          'or an agency, we ship fast \u2014 really fast \u2014 every week.')
+with tempfile.TemporaryDirectory() as _dir:
+    _tells = ('It\u2019s not just a tool, it\u2019s a platform. Whether you\u2019re a startup '
+              'or an agency, we ship fast \u2014 really fast \u2014 every week.')
 
-for name, body in (('utf8.html', f'<html><body><p>{_tells}</p></body></html>'),
-                   ('utf8.md', _tells)):
-    path = os.path.join(_dir, name)
-    with open(path, 'w', encoding='utf-8') as fh:
-        fh.write(body)
-    r = subprocess.run([sys.executable, f'{here}/deslop.py', path],
+    for name, body in (('utf8.html', f'<html><body><p>{_tells}</p></body></html>'),
+                       ('utf8.md', _tells)):
+        path = os.path.join(_dir, name)
+        with open(path, 'w', encoding='utf-8') as fh:
+            fh.write(body)
+        r = subprocess.run([sys.executable, f'{here}/deslop.py', path],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        check(f'{name} is not decoded as cp1252', r.returncode != 0,
+              'a UTF-8 page full of tells scored CLEAN - locale decoding is back')
+        check(f'{name}: construction rule fires', 'construction' in r.stdout, r.stdout[:140])
+        check(f'{name}: em-dash rule fires', 'em-dash' in r.stdout, r.stdout[:140])
+
+    # A flagged snippet outside the console codepage must score, not traceback.
+    _cjk = os.path.join(_dir, 'cjk.html')
+    with open(_cjk, 'w', encoding='utf-8') as fh:
+        fh.write('<html><body><p>Our seamless platform \u4f60\u597d \u2014 \u4e16\u754c '
+                 '\u2014 delivers robust value today.</p></body></html>')
+    r = subprocess.run([sys.executable, f'{here}/deslop.py', _cjk],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
-    check(f'{name} is not decoded as cp1252', r.returncode != 0,
-          'a UTF-8 page full of tells scored CLEAN - locale decoding is back')
-    check(f'{name}: construction rule fires', 'construction' in r.stdout, r.stdout[:140])
-    check(f'{name}: em-dash rule fires', 'em-dash' in r.stdout, r.stdout[:140])
+    check('non-cp1252 snippet does not traceback', 'Traceback' not in r.stderr, r.stderr[-160:])
+    check('non-cp1252 snippet still scores', 'score' in r.stdout, r.stdout[:140])
 
-# A flagged snippet outside the console codepage must score, not traceback.
-_cjk = os.path.join(_dir, 'cjk.html')
-with open(_cjk, 'w', encoding='utf-8') as fh:
-    fh.write('<html><body><p>Our seamless platform \u4f60\u597d \u2014 \u4e16\u754c '
-             '\u2014 delivers robust value today.</p></body></html>')
-r = subprocess.run([sys.executable, f'{here}/deslop.py', _cjk],
-                   capture_output=True, text=True, encoding='utf-8', errors='replace')
-check('non-cp1252 snippet does not traceback', 'Traceback' not in r.stderr, r.stderr[-160:])
-check('non-cp1252 snippet still scores', 'score' in r.stdout, r.stdout[:140])
 
-# ── clean human copy still scores 5/5 ───────────────────────────────────────
+# ── clean human copy still scores full marks ────────────────────────────────
 for ok in ('Six nails per shingle, every shingle.',
            'You get a written scope and a fixed number before anyone climbs a ladder.',
            'We do not do overlays. If the roof needs replacing, it gets stripped.'):
-    check('clean copy stays clean', not groups(ok), f'{ok} -> {groups(ok)}')
+    check('clean copy stays clean', not scored_groups(ok), f'{ok} -> {scored_groups(ok)}')
+
+# The repo's own flagship line repeats `shingle` across a comma. It is two words
+# after the comma, so the three-word floor on an echo unit is what keeps it
+# quiet. That floor is load-bearing, not decoration.
+check('flagship line is not even an advisory echo',
+      'echo' not in groups('Six nails per shingle, every shingle.'))
 
 # ── markdown: a literal is not copy ─────────────────────────────────────────
 # Every strip below is paired with a case that must survive it, because the
@@ -272,6 +304,133 @@ for fence, inner in [('~~~~', '~~~'), ('````', '```')]:
 check('inline-only example cannot pass empty gate', cli('--markdown', '-', stdin='`Delve`').returncode == 2)
 check('evidenced claims remain visible', '25 teams' in cli('--text', '25 teams', '--allow-proof').stdout
       and cli('--text', '25 teams', '--allow-proof').returncode == 0)
+# ── rule 6: aphoristic clause-pairing ───────────────────────────────────────
+# The first rule that judges shape rather than words, so it is the easiest one
+# to make greedy. Every positive below is from issue #10 verbatim; every
+# negative is ordinary business or technical English that a naive version of the
+# same rule catches. The negatives are the point.
+
+check('relabel-pairing fires',
+      'relabel-pairing' in pairing(
+          'Developers call this a linter. Everyone else can call it a checker '
+          'that will not let you ship.')[0])
+check('relabel-pairing fires without an article',
+      'relabel-pairing' in pairing('Founders call it hustle. Investors call it burn rate.')[0])
+# Telephone and imperative senses. Every trade page on earth says this.
+check('imperative call is not a relabel',
+      not pairing('Call the office before nine. Call again if nobody answers.')[0])
+# Function-invocation sense: the adverb stoplist is the only thing saving this.
+check('calls it once/again is not a relabel',
+      not pairing('The client calls it once at startup. '
+                  'The server calls it again on reconnect.')[0])
+# The word ceiling is the rule, not decoration: a long second clause is prose.
+check('a long second clause is not a relabel',
+      not pairing('Some people call it a bug. Others call it a bug as well, and they are '
+                  'right because the spec says the field is optional.')[0])
+check('one relabel is definitional, not a pair',
+      not pairing('Engineers call this idempotency. '
+                  'It means a repeated request changes nothing.')[0])
+
+check('ordinal-drumbeat fires',
+      'ordinal-drumbeat' in pairing(
+          'Four groups strip the AI accent. '
+          'The fifth asks whether the line sells anything.')[0])
+# The ordinal must be pronominal. Keeping its noun makes it ordinary writing.
+check('ordinal keeping its noun stays clean',
+      not pairing('Four tests cover the parser. The fourth test is the slow one.')[0])
+check('ordinal followed by "one" stays clean',
+      not pairing('Three files changed in this commit. '
+                  'The third one is generated, so ignore it.')[0])
+# The count must open the sentence. This is the commonest shape in release notes.
+check('a mid-sentence count stays clean',
+      not pairing('We ship four releases a year. The first ships in March.')[0])
+
+check('noun-chiasmus fires',
+      any('noun-chiasmus' in l for l in
+          pairing('A page that smells of it is a page they stop trusting.')[0]))
+check('noun-chiasmus fires across two modifiers',
+      any('noun-chiasmus' in l for l in
+          pairing('Fake proof is a sales failure before it is a writing failure.')[0]))
+# The indefinite restriction. A definite pair is a referential identity claim
+# carrying real information, and five of five of these fire without it.
+for ok in ('The default branch in that repo is the branch the workflow checks out.',
+           'The first argument you pass is the argument the callback receives.',
+           'The build that failed overnight is the build we shipped on Friday.',
+           'The number in the contract is the number we hold you to.',
+           'The only file that matters is the file the linter reads.'):
+    check('definite identity claim is not a chiasmus', not pairing(ok)[0], ok)
+# Negation puts `not` where the determiner has to be, so this costs nothing.
+check('negated tautology is not a chiasmus',
+      not pairing('A backup that is not restored is not a backup.')[0])
+
+# ── rule 6: markdown structure is a barrier, not an adjacency ────────────────
+# `markdown_prose` writes ' . ' for a heading, a bullet, a table cell and a
+# blockquote marker. Pairing across one would flag a list for a cadence nobody
+# wrote, which is the fastest way to get the whole linter switched off.
+check('a heading does not pair with the body under it',
+      not pairing(markdown_prose('## Four things, done properly\n'
+                                 'The fifth asks whether it holds.'))[0])
+check('two bullets are not an adjacent pair',
+      not pairing(markdown_prose('- Developers call this a linter\n'
+                                 '- Everyone else can call it a checker'))[0])
+
+# ── rule 6: the advisory shapes print but never score ───────────────────────
+advisory_only = ('The kickoff call ran forty minutes over, '
+                 'and the client paid the invoice early.')
+check('flat-splice is advisory', 'flat-splice' in pairing(advisory_only)[1])
+check('flat-splice never scores', 'pairing' not in scored_groups(advisory_only),
+      f'{advisory_only} -> {scored_groups(advisory_only)}')
+check('an advisory-only page still scores full marks',
+      report_score(advisory_only) == MAX_SCORE)
+
+# ── rule 6: the denominator moved and the CLI says so ───────────────────────
+r = subprocess.run([sys.executable, f'{here}/deslop.py', '--text',
+                    'Six nails per shingle, every shingle.'],
+                   capture_output=True, text=True, encoding='utf-8')
+check('clean copy exits 0', r.returncode == 0, r.stdout)
+check(f'the footer reads /{MAX_SCORE}', f'/{MAX_SCORE}  CLEAN' in r.stdout, r.stdout)
+r = subprocess.run([sys.executable, f'{here}/deslop.py', '--text',
+                    'A page that smells of it is a page they stop trusting.'],
+                   capture_output=True, text=True, encoding='utf-8')
+check('a clause-pairing hit exits red', r.returncode == 1, r.stdout)
+check('a clause-pairing hit is named', 'noun-chiasmus' in r.stdout, r.stdout)
+
+# Boundaries stop cross-block matches while keeping copy inside a block visible.
+first = 'Founders call it hustle.'
+second = 'Investors call it burn rate.'
+for source in (f'- {first}\n- {second}', f'{first}\n\n{second}',
+               f'{first}\n\n```text\nexample\n```\n{second}'):
+    result = cli('--markdown', '--lines', '-', stdin=source)
+    check('separate blocks stay clean', result.returncode == 0, result.stdout)
+for source, expected in ((f'{first}\n\n{second}', 0), (f'{first}\n{second}', 1)):
+    check('blank line differs from a wrapped line', cli('-', stdin=source).returncode == expected)
+result = cli('--markdown', '--lines', '-', stdin=f'## Draft\n\n- {first}\n  {second}')
+check('pair inside a single bullet cites its first line',
+      result.returncode == 1 and '<stdin>:3 [relabel-pairing]' in result.stdout, result.stdout)
+
+with tempfile.TemporaryDirectory() as folder:
+    path = os.path.join(folder, 'draft.html')
+    for html, code in ((f'<p>{first}</p>\n<p>{second}</p>', 0),
+                       (f'<p>\n{first} <em>{second}</em></p>', 1)):
+        with open(path, 'w', encoding='utf-8') as fp:
+            fp.write(html)
+        result = cli('--lines', path)
+        check('HTML block boundaries and inline formatting', result.returncode == code, result.stdout)
+        if code:
+            check('HTML line number', ':2 [relabel-pairing]' in result.stdout, result.stdout)
+
+for clean in ('Three reports arrived. The first is dated Monday.',
+              'Four doors remain. The fifth door opens onto a courtyard.',
+              'The client calls it automatically. The server calls it directly.',
+              'We call it amber. They call it amber.'):
+    check('ordinary prose avoids blocking pair', not pairing(clean)[0], clean)
+
+result = cli('--lines', '-', stdin='First paragraph.\n\n' + advisory_only)
+check('advisory with a line number stays green',
+      result.returncode == 0 and '<stdin>:3 [flat-splice (advisory)]' in result.stdout)
+result = cli('--text', first, second, '--allow-proof')
+check('allow-proof does not silence pairing', result.returncode == 1 and 'score 5/6' in result.stdout)
+check('CLI version is available', cli('--version').stdout.strip() == f'SlopMonster {__version__}')
 
 if fails:
     print(f'{len(fails)} FAILED\n')

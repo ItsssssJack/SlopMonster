@@ -1,4 +1,43 @@
+# macOS Finder and volume metadata
 .DS_Store
+._*
+.Spotlight-V100/
+.Trashes/
+.fseventsd/
+
+# Windows Explorer and Office temporary files
+[Tt]humbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+~$*
+
+# Linux desktop trash and editor recovery files
+.Trash-*/
+*~
+*.swp
+*.swo
+/.idea/workspace.xml
+/.vscode/*.log
+
+# Python environments, bytecode, and test output
+/.venv/
+/venv/
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+/htmlcov/
+/build/
+/dist/
+*.egg-info/
+
+# Local environment settings and Codex session state
+.env
+.env.local
+.env.*.local
 /.codex/

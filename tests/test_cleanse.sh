@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Exercise the public entry point from outside the repo. No model calls.
 set -eu
-cleanse="$(cd "$(dirname "$0")" && pwd)/cleanse.sh"
+cleanse="$(cd "$(dirname "$0")/../tools" && pwd)/cleanse.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"

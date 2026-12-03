@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 
 
-WRAPPER = Path(__file__).resolve().with_name('cleanse.sh')
+WRAPPER = Path(__file__).resolve().parents[1] / 'tools' / 'cleanse.sh'
 # These pairs differ by one removable opener. Everything after it is intentional.
 CASES = {
     'support email': (

@@ -2,7 +2,7 @@
 from pathlib import Path
 import subprocess
 import sys
-from codex_pass import final_reply, find_codex, timeout_seconds
+from slopmonster.codex_pass import final_reply, find_codex, timeout_seconds
 
 
 PROMPT = Path(__file__).resolve().parents[1] / 'prompts' / 'cleanse.txt'

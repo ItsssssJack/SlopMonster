@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 
-CLI = Path(__file__).with_name('deslop.py')
+CLI = Path(__file__).resolve().parents[1] / 'tools' / 'deslop.py'
 
 
 def run(*args, stdin=''):

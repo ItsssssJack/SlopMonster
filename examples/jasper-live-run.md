@@ -23,8 +23,7 @@ $ python3 tools/deslop.py --text "…seven sentences from the live page…"
 ```
 
 These seven sentences are the scored sample. The full homepage fetch, which includes nav
-and menu strings, scored 2/5. Only the 3/5 above is reproducible from the text in this
-file, so 3/5 is the number the README quotes.
+and menu strings, scored 2/5. The two scores shown in this transcript come from the original five-rule scorer.
 
 ## The original
 
@@ -87,7 +86,7 @@ The linter gets you to "not machine". The principles get you to "good".
 
 ## Recheck the saved copy
 
-From the checkout root, paste either saved draft into the scorer on stdin. The original still scores 3/5 and the edit 5/5. The current vocabulary list also reports `intuitive` in the original. The transcript above preserves the output recorded in August 2026.
+From the checkout root, paste either saved draft into the scorer on stdin. With six rules, the original scores 4/6 and the edit scores 6/6. The current vocabulary list also reports `intuitive` in the original. The transcript above preserves the output recorded in August 2026.
 
 ```bash
 python3 tools/deslop.py -

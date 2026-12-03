@@ -8,7 +8,7 @@ Run this from the checkout root to find a passage worth editing:
 python3 tools/deslop.py --lines --text 'We leverage industry-leading materials.'
 ```
 
-The report points to the vocabulary hit and exits 1. Each of the five groups can cost one point, even when it contains several matches. The lists below include editorial examples beyond what the scorer detects. Use the line in context when deciding what to change. [Scoring patterns](../tools/deslop.py) · [Catalogue sources](sources.md)
+The report points to the vocabulary hit and exits 1. Each of the six groups can cost one point, even when it contains several matches. The lists below include editorial examples beyond what the scorer detects. Use the line in context when deciding what to change. [Scoring patterns](../tools/deslop.py) · [Catalogue sources](sources.md)
 
 ## 1 · Vocabulary
 
@@ -78,6 +78,18 @@ The scorer looks for two specific list shapes. Compare `faster, smarter, and bet
 A phrase such as `10,000+ happy homeowners` puts a number next to a group of people. The regex can identify the claim. Only the author’s evidence can establish whether it is true. Ask for the source before keeping it. Once every flagged claim is supported, the scorer’s `--allow-proof` option keeps these hits visible while allowing the build to pass this group.
 
 The Ridgeline case records the trade details, placeholder figures and revisions behind the cards. [Worked example](../examples/ridgeline-roofing.md)
+
+## 6 · Aphoristic clause-pairing
+
+This rule compares short sentences within the same passage. Three patterns can cost one point between them.
+
+| Finding | What to look for |
+| --- | --- |
+| `relabel-pairing` | Two speakers give something different labels, as in `Founders call it hustle. Investors call it burn rate.` |
+| `ordinal-drumbeat` | One sentence opens with a count. The next adds one more using an ordinal and a verb, as in `Four groups check the copy. The fifth checks the price.` Picking one member of the original set stays clean. |
+| `noun-chiasmus` | A clause repeats a noun after an indefinite article, as in `A page that smells of it is a page they stop trusting.` |
+
+The scorer can also print up to five suggestions for review. An `echo-pairing` points to a word shared by adjacent short sentences. A `flat-splice` points to clauses joined by a comma and `and`. Both suggestions carry zero points. Read the second clause for a detail the reader needs before cutting it. [Rule implementation](../tools/slopmonster/clause_pairing.py) · [Original contribution](https://github.com/ItsssssJack/SlopMonster/pull/14)
 
 ## After the tells are gone
 

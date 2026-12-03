@@ -5,9 +5,9 @@ from pathlib import Path
 import subprocess
 import sys
 
-from codex_pass import final_reply, find_codex, timeout_seconds
-from editorial import read_input, search_content
-from resume_export import extract
+from .codex_pass import final_reply, find_codex, timeout_seconds
+from .editorial import read_input, search_content
+from .resume_export import extract
 
 
 QUESTIONS = {

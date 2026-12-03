@@ -1,24 +1,25 @@
 # Command reference
 
-[SlopMonster](../README.md) · [Codex prompts and worked examples](workflows.md) · [Runnable offline demo](../examples/try-workflows.sh)
+[SlopMonster](../README.md) · [Codex prompts and worked examples](workflows.md) · [Runnable offline demo](../examples/try-workflows.sh) · [Worked review and CI setup](review-and-ci.md)
 
-Run from the checkout root with Python 3. The score, `compare`, `align`, `seo` and `export` run locally. PDF extraction needs Poppler’s `pdftotext` on PATH. The reader and cleanse use an authenticated Codex CLI. In examples below, filenames such as `draft.md` stand for your own documents. Use `python3 tools/deslop.py COMMAND --help` for a subcommand, or omit `COMMAND` for scorer help.
+Run from the checkout root with Python 3. Most commands run locally with the Python standard library. PDF extraction also needs Poppler’s `pdftotext` on PATH. To transcribe audio, install the optional audio dependencies and provide a local Whisper model. If you already have word-timed JSON, you can compare a rehearsal and export captions with standard Python. The reader and cleanse use an authenticated Codex CLI. In examples below, filenames such as `draft.md` stand for your own documents. Use `python3 tools/deslop.py COMMAND --help` for a subcommand, or omit `COMMAND` for scorer help.
 
 ## Score
 
 ```bash
+python3 tools/deslop.py --version
 python3 tools/deslop.py --lines README.md
 python3 tools/deslop.py --text 'Send the draft by Friday.'
 printf '%s\n' 'Use `streamline` as a code sample.' | python3 tools/deslop.py --markdown -
 ```
 
-A clean score exits 0. A blocking group exits 1. Empty input, unreadable files and usage errors exit 2. A score covers five groups and gives each group equal weight. [Rule definitions](../references/signs-of-ai-writing.md)
+A clean score exits 0. A blocking group exits 1. Empty input, unreadable files and usage errors exit 2. Each of the six groups can deduct one point. Rule six checks for repeated clause shapes. The echo and flat-splice suggestions are advisory and can appear alongside a clean score. [Rule definitions](../references/signs-of-ai-writing.md)
 
 | Input or option | Effect |
 | --- | --- |
 | File | UTF-8. A `.md` file selects Markdown, `.txt` selects plain text, and other extensions select HTML. |
 | `-` or `--text` | Read plain text from stdin or treat the supplied argument as literal copy. |
-| `--markdown` | Extract Markdown prose from any input. The scorer skips code samples, images and struck text. |
+| `--markdown` | Extract Markdown prose from any input. The scorer skips images and struck text along with code samples. |
 | `--view ID` | Score the first matching HTML element. Use explicitly closed tags for a reliable subtree boundary. Extraction skips scripts, styles, templates, the head and HTML-hidden elements. CSS and JavaScript require a browser. |
 | `--lines` | Print the source line and location of each finding. A multi-line match points to its start. |
 | `--allow-proof` | Report all proof hits as advisory for this run. Other groups still count. |
@@ -29,7 +30,7 @@ A clean score exits 0. A blocking group exits 1. Empty input, unreadable files a
 python3 tools/deslop.py compare original.md edited.md
 ```
 
-The report shows changed passages and their line numbers. It checks numbers, calendar terms, links, placeholders, quotes and qualifiers. It also flags word changes that suggest stronger ownership, a later delivery stage or credit transferred from a team to an individual. It reads raw UTF-8 text so a changed link destination is visible. One file may be `-` for stdin. Exit 1 means inspect the listed passages. Exit 0 means no tracked difference fired. Other changes in meaning can pass. Invalid input exits 2. [Comparison handler](../tools/editorial.py)
+The report shows changed passages and their line numbers. It checks numbers, calendar terms, links, placeholders, quotes and qualifiers. It also flags word changes that suggest stronger ownership, a later delivery stage or credit transferred from a team to an individual. It reads raw UTF-8 text so a changed link destination is visible. One file may be `-` for stdin. Exit 1 means inspect the listed passages. Exit 0 means no tracked difference fired. Other changes in meaning can pass. Invalid input exits 2. [Comparison handler](../tools/slopmonster/editorial.py)
 
 ## Align with a brief
 
@@ -62,7 +63,7 @@ python3 tools/deslop.py export cv.docx --expect 'Experience' --expect 'Billing m
 
 Stdout contains the recovered text. Stderr reports review items. `--source` compares a UTF-8 text or Markdown original for common English section headings and visible contact details. Repeat `--expect TEXT` in the intended reading order for custom checks.
 
-PDF uses Poppler to extract text and look for blank pages and possible columns. Each extractor invocation has a 30-second limit. Scans may require separate OCR. DOCX extraction uses Python’s standard library. Referenced headers come first, followed by body XML in document order and then referenced footers. Tables, columns and floating text boxes can warrant visual review. Exit 0 means no configured check warned. Exit 1 keeps the extracted text and reports warnings. Exit 2 means input or extraction failed. [Export handler](../tools/resume_export.py)
+PDF uses Poppler to extract text and look for blank pages and possible columns. Each extractor invocation has a 30-second limit. Scans may require separate OCR. DOCX extraction uses Python’s standard library. Referenced headers come first, followed by body XML in document order and then referenced footers. Tables, columns and floating text boxes can warrant visual review. Exit 0 means no configured check warned. Exit 1 keeps the extracted text and reports warnings. Exit 2 means input or extraction failed. [Export handler](../tools/slopmonster/resume_export.py)
 
 ## Test a reader
 
@@ -76,7 +77,7 @@ The first call receives fixed audience questions and the finished draft. A job r
 
 With `--brief`, a second call receives the brief and the frozen answers. Its statuses are `consistent`, `conflict`, `gap` and `unspecified`. Read the quotes to judge whether the interpretation follows. An exact quote can support a mistaken inference.
 
-The draft can be UTF-8 text (including Markdown as supplied), HTML, PDF or DOCX. For HTML the reader gets the title and extracted body text. The brief takes UTF-8 text. One input can be `-` for stdin. Each call uses a fresh ephemeral Codex process in a temporary directory, with user configuration ignored. Set `TIMEOUT` to a positive whole number of seconds per call (default 180). Exit 0 means all questions were answered with no gaps, conflicts or export warnings. Exit 1 means review the output. Exit 2 covers input, model output and execution errors. A timeout exits 124. A missing CLI exits 127. [Reader and quotation checks](../tools/reader.py)
+The draft can be UTF-8 text (including Markdown as supplied), HTML, PDF or DOCX. For HTML the reader gets the title and extracted body text. The brief takes UTF-8 text. One input can be `-` for stdin. Each call uses a fresh ephemeral Codex process in a temporary directory, with user configuration ignored. Set `TIMEOUT` to a positive whole number of seconds per call (default 180). Exit 0 means all questions were answered with no gaps, conflicts or export warnings. Exit 1 means review the output. Exit 2 covers input, model output and execution errors. A timeout exits 124. A missing CLI exits 127. [Reader and quotation checks](../tools/slopmonster/reader.py)
 
 ## Cleanse a draft
 
@@ -94,21 +95,40 @@ Use a new destination. Bash and Python pass the editing prompt and draft to a fr
 | 124 | The model call timed out. Check the draft or increase the time limit. |
 | 127 | Codex is missing. Stdout contains a manual prompt to paste into a fresh session. |
 
-A failed Codex process passes its own status through. [Shell entry point](../tools/cleanse.sh) · [Output handling](../tools/cleanse.py) · [Model runner](../tools/codex_pass.py) · [Editing prompt](../prompts/cleanse.txt)
+A failed Codex process passes its own status through. [Shell entry point](../tools/cleanse.sh) · [Output handling](../tools/cleanse.py) · [Model runner](../tools/slopmonster/codex_pass.py) · [Editing prompt](../prompts/cleanse.txt)
+
+## Speech and recordings
+
+| Command | Input and output |
+| --- | --- |
+| `speech SCRIPT` | Read English plain text and print line-specific advisories. |
+| `transcribe AUDIO --model DIR [--language CODE]` | Run local CPU recognition and write word-timed JSON to stdout. Requires the optional audio environment. |
+| `rehearsal SCRIPT TRANSCRIPT` | Compare the spoken words with the script. Exit 1 gives timestamped differences to replay. |
+| `captions TRANSCRIPT --format FORMAT` | Select `srt` for ordinary subtitles or `ass` for a karaoke track. Redirect stdout to a new file. |
+
+Transcription and caption export exit 0 on success. Invalid inputs exit 2. [Worked recording and subtitle examples](spoken-scripts.md)
+
+## Release installer
+
+Use `python3 tools/install_release.py [VERSION]` for a tagged Codex installation or `--uninstall` to move it to a backup. [Download and update guide](releases.md)
 
 ## Verification
 
 Run the offline checks from the repository root. Install Poppler to include the PDF fixture checks.
 
 ```bash
-python3 tools/test_deslop.py
-python3 tools/test_editorial.py
-python3 tools/test_review.py
-bash tools/test_cleanse.sh
+python3 tests/test_deslop.py
+python3 tests/test_editorial.py
+python3 tests/test_review.py
+python3 tests/test_speech.py
+python3 tests/test_install_release.py
+bash tests/test_cleanse.sh
 python3 tools/deslop.py examples/gate-sample.txt
-python3 tools/deslop.py README.md
+for page in README.md SKILL.md CHANGELOG.md docs/*.md references/*.md examples/*.md; do
+  python3 tools/deslop.py "$page" || exit 1
+done
 ```
 
-The suites check scoring, input extraction, alignment, keyword counts, draft comparison, reader isolation and export handling. Both copy gates should report 5/5. [CI workflow](../.github/workflows/slop.yml) · [Score CLI](../tools/deslop.py) · [Copy extraction](../tools/copy_input.py)
+The suites check scoring, input extraction, alignment, keyword counts, draft comparison, reader isolation and export handling. The sample and all documentation pages should report 6/6. [CI workflow](../.github/workflows/slop.yml) · [Score CLI](../tools/deslop.py) · [Copy extraction](../tools/slopmonster/copy_input.py)
 
-After editing the model prompt, `python3 tools/test_preservation.py` runs six **live Codex calls** on synthetic drafts. It checks that clean versions come back verbatim and that each paired version loses only its added opener. [Preservation cases](../tools/test_preservation.py)
+After editing the model prompt, `python3 tests/test_preservation.py` runs six **live Codex calls** on synthetic drafts. It checks that clean versions come back verbatim and that each paired version loses only its added opener. [Preservation cases](../tests/test_preservation.py)

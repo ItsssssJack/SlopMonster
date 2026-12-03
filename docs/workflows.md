@@ -62,6 +62,8 @@ Both sentences are plain English. The comparison exits 1 and prints `calendar te
 
 The `reader email` command can run the blind reading independently. With a brief it checks the first reader’s answers against the request. [Inputs and exit codes](commands.md#test-a-reader)
 
+For a complete handoff example, follow the two versions through the style scorer and the deadline comparison. [Review an edit](review-and-ci.md#work-through-a-handoff-email)
+
 ## Blog post
 
 **Codex prompt**
