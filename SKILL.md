@@ -1,99 +1,60 @@
 ---
 name: slopmonster
-description: Use when copy needs to read like a person wrote it instead of a model — de-slop AI-written text, humanize a draft, or check whether copy sounds like AI. Trigger on /slopmonster, "humanize this", "de-slop this", "does this sound like AI", "fix this copy".
+description: Review or rewrite English copy that sounds generic or machine-written. Use for “de-slop this,” “humanize this,” or “does this sound like AI?” across emails, landing pages, READMEs and scripts. Use for comparing drafts, tailoring a résumé or cover letter to a job posting, aligning an email with a request, reviewing keyword placement, running a blind reader test, or checking text recovered from a PDF or DOCX résumé.
 ---
 
 # SlopMonster
 
-Take any draft and make it read like a person wrote it. A landing page, a README, an
-email, a script. The target is not "passes a detector". Detectors are noise, and chasing them makes prose
-worse. The target is the gut of a reader who has seen a thousand AI paragraphs this month.
+Match the job to the request. For a review, score the supplied copy and point to the lines that deserve an edit. For a rewrite, return a complete draft in the author's register. If the user asks for copy only, omit the editing notes.
 
-The loop is always the same four steps, and the linter gets the first and last word,
-because the linter is honest and the model is persuasive.
+## Score the draft
 
-```
-1. LINT      python3 tools/deslop.py --text "…"      score /5, exits red below 5
-2. REWRITE   three passes, by hand or by model       (see below)
-3. CLEANSE   a fresh Codex pass strips tells          tools/cleanse.sh
-4. RE-LINT   python3 tools/deslop.py again           ship only at 5/5
-```
-
-## Step 1 — Lint
+Run [the scorer](tools/deslop.py) relative to this skill's directory. Resolve the user's input file against their working directory. When the draft comes from a message, pass it as data through stdin. Use Markdown mode for pasted Markdown so code samples stay out of the score.
 
 ```bash
-python3 tools/deslop.py page.html              # a built page (scores visible text only)
-python3 tools/deslop.py page.html --view hero  # one element by id
-python3 tools/deslop.py --text "paste a draft"
-python3 tools/deslop.py page.html --allow-proof  # numbers are real and evidenced
+python3 tools/deslop.py -                 # plain text on stdin
+python3 tools/deslop.py --markdown -      # Markdown on stdin
+python3 tools/deslop.py --text 'Call us.' # short literal
 ```
 
-Regex, no opinions. Five groups, one point each: AI vocabulary, AI constructions,
-punctuation cadence, rule-of-three rhythm, invented proof. Below 5/5 it exits non-zero, so
-it works as a build gate. "Mostly clean" is how a page ends up sounding like every other
-AI page on the internet.
+Use `--lines` when reporting findings to the author. Cite the line where the phrase begins. A file argument selects Markdown for `.md`, plain text for `.txt`, and HTML otherwise. For an HTML file, `--view ID` selects one element. Inspect every flagged numeric claim before using `--allow-proof`, which makes all proof hits advisory for that run.
 
-Empty input fails rather than passing. A cleanse that times out leaves a zero-byte file,
-and a gate that stamps that CLEAN reports slop as clean exactly when the pipeline broke.
+The score measures five English patterns. Each group with a hit costs one point. Exit 0 means 5/5, exit 1 means a group fired, and exit 2 means the input could not be scored. A score cannot identify who wrote the text. For other languages, give an editorial reading and skip the English score.
 
-Touching a regex means running `python3 tools/test_deslop.py`. The catalogue is matched by
-word root, and the obvious stemming shortcut silently kills a dozen base words.
+## Edit the copy
 
-## Step 2 — Rewrite (three passes)
+1. **Find the line that costs the reader effort.** Quote it in a review. In a rewrite, replace an empty claim with the action or detail the source already gives. The [editing catalogue](references/signs-of-ai-writing.md) covers vocabulary and sentence shapes. The [worked principles](references/principles.md) are useful for sales pages.
+2. **Protect what the reader relies on.** Keep facts, uncertainty, technical terms, quoted words, commitments and next steps. Preserve links, code, placeholders and markup. Keep lines that already work. Never supply an anecdote, opinion or number on the author's behalf. Flag missing evidence in the notes.
+3. **Read for voice.** Keep the register appropriate for the reader. A short support email may need only one cut. A list of three actual requirements still needs all three.
 
-Full catalogue in `references/signs-of-ai-writing.md`. The short version:
+## Check the rewrite
 
-1. **Kill the vocabulary.** `delve`, `seamless`, `robust`, `unlock`, `elevate`,
-   `leverage`, `game-changing`, `journey`, `realm`… Replace with a plainer word, not a
-   synonym of the same word.
-2. **Kill the shapes.** `not just X, but Y` is the single loudest tell in English right
-   now. Also the `rule-of-three` reflex, `em-dash` pile-ups, hedge stacks, symmetrical
-   paragraphs, the closing summary nobody asked for, and a bold lead on every bullet.
-3. **Put a person back in.** Removing tells leaves clean, dead copy. One specific number
-   per claim. Sentence lengths that vary hard. One thing a cautious writer would have cut.
-   One rough edge — a contraction, a fragment, a sentence starting with "And".
-
-## Step 3 — Cleanse in a fresh Codex pass
-
-The conversation that wrote the draft is attached to it: it argues for the wording it
-already chose. A fresh Codex session with only the cleanse prompt and the draft edits it
-cold, so the cleanse runs through `codex exec` — a separate invocation that never saw the
-draft being written:
+For the independent editing pass, run [the cleanse wrapper](tools/cleanse.sh) on the revised draft. It sends the [editing prompt](prompts/cleanse.txt) and draft to a fresh Codex invocation. Use a separate output file. With stdin and a shell variable pointing to the destination, the invocation is:
 
 ```bash
-tools/cleanse.sh draft.md > cleansed.md                 # copy out, notes on stderr
-tools/cleanse.sh draft.md > cleansed.md 2> notes.txt    # keep the notes as well
+tools/cleanse.sh - > "$edited_file"
 ```
 
-The instruction it carries (`prompts/cleanse.txt`): strip the tells, keep every fact,
-keep the length within 10%, invent nothing.
+Check its exit status before using the output. Success writes the edited copy to stdout and any change notes to stderr. A missing notes marker produces a warning. Inspect the tail for commentary. Exit 124 means the pass timed out. Exit 127 returns a prompt for manual use in a fresh session.
 
-It returns **two things**. The rewritten copy, then a `<<<SLOPMONSTER-NOTES>>>` line, then up
-to five bullets naming each tell and its fix. The script splits them, so **stdout is copy and
-stderr is notes**, and the redirect above writes prose only.
+Run `python3 tools/deslop.py compare "$original_file" "$edited_file"` to see changed numbers, dates, links, quotes, placeholders and qualifiers alongside their source lines. Exit 1 means review those passages. Inspect possible increases in ownership or delivery stage and team achievements recast as personal ones. Check the original sentence before accepting a stronger claim. Read for changes in meaning even when the comparison exits 0. Restore any lost detail, then score the exact copy being returned in its original format. Report remaining hits when a faithful edit requires them. For a rewrite, put the copy first and keep any requested change notes to five short items or fewer.
 
-Read the notes. PASS 2 tells the model to stop at the last real point, so it will sometimes
-delete your closing line, and the notes are the only place it says so.
+## Tailor a draft to its reader
 
-`WARNING no <<<SLOPMONSTER-NOTES>>> line` means the model ignored the format and the whole
-reply came through as copy. Check the tail before you ship.
+Read the brief and draft first. For a PDF or DOCX résumé, use `python3 tools/deslop.py export "$resume_file"` to inspect its recovered reading order. Add `--source "$source_file"` to check headings and contact details, or repeat `--expect` for phrases in their intended order. Use stdout for alignment. Review the warnings on stderr before relying on that text. Choose the phrases that carry actual requirements or reader intent. Use `python3 tools/deslop.py align "$brief_file" "$draft_file" --keyword 'target phrase'` to see excerpts from both. Repeat `--keyword` for more terms. A missing literal match is a cue to look for an equivalent expression. A literal match still needs context.
 
-## Step 4 — Re-lint
+- **Job application.** Pull the role and required skills from the posting, then review preferred skills separately. For each requirement, identify a specific project or responsibility in the résumé or the candidate’s supplied background. Use the posting’s wording where that evidence supports it. If the résumé says “Postgres” and describes a migration, “PostgreSQL” is a faithful edit. A database migration alone does not establish experience with PostgreSQL. Surface genuine gaps in the notes. Preserve dates, seniority and the candidate’s role in each outcome.
+- **Email.** Take the subject and requested action from the original message or brief. Use the recipient’s term for the project where it helps them recognize the thread. Check the reply for the answer, who acts next and any deadline the source actually gives. Repeating the project name in every paragraph serves little purpose.
+- **Blog post.** Identify the question behind the search phrase. Read the opening for an answer and the relevant section for evidence or instructions. Use the keyword report below to inspect title and heading placement. Keep an existing title if it describes the article clearly.
 
-Always. A frontier model is very good at removing tells and quite capable of adding new
-ones while it does. An unlinted cleanse is a coin flip.
+## Test what a reader can recover
 
-## The one hard rule
+When asked for a reader test, run `python3 tools/deslop.py reader job "$draft_file"` for a résumé, or select `email` or `blog` for those audiences. Use the actual PDF or DOCX when that is what the employer receives. Add `--brief "$brief_file"` when a source brief exists. Keep the first pass blind to the brief and drafting conversation.
 
-**Never invent proof.** No user counts, no testimonials, no ratings, no `trusted by
-10,000 teams` unless every one is true and you can show it. If a claim needs a number you
-do not have, write `[needs number]` and move on. The linter flags number-plus-noun
-patterns on purpose: a false positive costs ten seconds, a false negative is a claim you
-cannot back. Specificity beats borrowed credibility anyway.
+Report the answer and quote that most affect the user's decision. An unclear answer can reveal missing information or a question the author deliberately leaves open. Check the evidence before suggesting an edit. A second-pass conflict calls for reading the two quoted passages together.
 
-## Output format
+## Review keywords for search
 
-Return the rewritten copy first, in full. Then a short `▎ what changed` list — at most
-five lines, each naming the tell and the fix. Never return analysis alone. Keep the
-author's meaning exactly: de-slopping is not rewriting the argument. Match the register
-you were given.
+When the user asks for an SEO review, run `python3 tools/deslop.py seo "$draft_file"`. Add a repeatable `--keyword 'search phrase'` for terms from the brief. If the user supplies no targets, use the frequency report and label any suggested phrases as editorial suggestions. Search volume and competition require separate data.
+
+For pasted Markdown, use `python3 tools/deslop.py seo - --format markdown`. Report the body count and relevant placements. Occurrences per 100 words measures repetition. Word coverage counts every word in the matched phrase. Suggest an edit where the page title or heading could name the subject more clearly. Preserve natural wording and factual claims when a phrase would fit poorly.

@@ -1,19 +1,14 @@
 #!/usr/bin/env python3
-"""Hunt AI tells in the visible copy of a built page. Regex, no opinions, exits red.
-
-    python3 deslop.py index.html
-    python3 deslop.py index.html --view view-site     # score one tab only
-    python3 deslop.py --text "some copy to check"
-
-This reads only what a visitor can SEE: it strips <script>, <style>, and every HTML
-tag, so it scores the words on the page rather than the markup around them.
-
-Scoring is out of 5. Below 5 exits non-zero. That is deliberate — "mostly clean"
-copy is how a page ends up sounding like every other AI page on the internet.
-"""
-import html as _html   # aliased: `visible_text` takes a parameter named `html`
+"""Score English prose in HTML, Markdown and plain text. See --help for inputs."""
+import argparse
+from pathlib import Path
 import re
 import sys
+
+from copy_input import located_text, markdown_body, markdown_content, markdown_prose, normalise, parse_page, visible_text
+from editorial import align_cli, compare_cli, seo_cli
+from reader import reader_cli
+from resume_export import export_cli
 
 # ── the catalogue ────────────────────────────────────────────────────────────
 # Grouped by why they are a tell, because the fix differs per group.
@@ -127,129 +122,53 @@ PROOF = re.compile(
     re.I)
 
 
-def normalise(t):
-    """Fold the typographic variants back to the plain ones the rules match.
-
-    A non-breaking hyphen is not `-`, \xa0 is not a space, and a curly
-    apostrophe is not `'`. Miss any of them and `cutting-edge`,
-    `it's not just X` and `whether you're` all stop matching on real copy,
-    because real copy is exactly where the pretty characters come from.
-
-    Every input path runs through here. Markdown skipped it once, and the
-    construction rules went blind on every .md file with a smart quote in it.
-    """
-    t = t.replace('‑', '-').replace('\xa0', ' ').replace('’', "'")
-    return re.sub(r'\s+', ' ', t).strip()
-
-
-def visible_text(html):
-    """What a visitor actually reads. Script/style stripped, tags removed."""
-    t = re.sub(r'<(script|style)\b.*?</\1>', ' ', html, flags=re.S | re.I)
-    t = re.sub(r'<!--.*?-->', ' ', t, flags=re.S)
-    t = re.sub(r'<[^>]+>', ' ', t)
-    # Decode every entity, not a hand-written six. Numeric entities used to leak
-    # through as literal text: each `&#x27;` donated a phantom semicolon to the
-    # punctuation rule, and every apostrophe-encoded page went blind to the
-    # `it's not just X` and `whether you're` patterns.
-    t = _html.unescape(t)
-    return normalise(t)
-
-
-def read_utf8(path):
-    """Read a file as UTF-8, whatever the machine's locale says.
-
-    open() with no encoding= uses the locale's, which is cp1252 on a stock
-    Windows install. A UTF-8 page then decodes its em-dashes and curly
-    apostrophes into mojibake, .replace('\u2019', "'") never fires, and
-    window.count('\u2014') counts zero. The punctuation and construction rules
-    go silently blind: the same copy scores 4/5 through --text and 5/5 CLEAN
-    from a file path, and the file path is what CI wires in.
-
-    A gate that passes because it cannot read is worse than no gate at all.
-    Reported by @Azrael259 in #3, who hit it on Windows.
-    """
-    return open(path, encoding='utf-8', errors='replace').read()
-
-
-def markdown_prose(md):
-    """The prose of a Markdown file, with the specimens removed.
-
-    A literal is not copy. A README that documents `delve` has not shipped the
-    word, it has quoted it, and a linter that cannot tell the difference makes
-    every catalogue score zero. So four things come out before scoring:
-
-      fenced blocks   ```…```      commands and code, never prose
-      inline code     `delve`      the specimen being named
-      struck text     ~~before~~   the line being shown as wrong, on purpose
-      images          ![alt](src)  alt text is metadata, not body copy
-
-    Link text stays, because that is read as part of the sentence. Everything
-    else is scored exactly as before: this strips markup, it does not soften a
-    single rule.
-    """
-    md = re.sub(r'```.*?```', ' ', md, flags=re.S)
-    md = re.sub(r'!\[[^\]]*\]\([^)]*\)', ' . ', md)
-    md = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', md)
-    # Stand-ins, not deletions. Removing `[needs number]` outright welds
-    # "you do not have, write ... and move on" into a false rule-of-three, and
-    # a linter that invents a hit is worse than one that misses. Two letters
-    # keep the clause intact without ever matching a rule itself.
-    md = re.sub(r'`[^`]*`', ' it ', md)
-    md = re.sub(r'~~.*?~~', ' it ', md, flags=re.S)
-    # Headings, table cells and rows are separate copy, not one long sentence.
-    # Joined, two em-dashes from two table rows read as one machine cadence.
-    md = re.sub(r'^\s{0,3}#{1,6}\s*(.*)$', r' . \1 . ', md, flags=re.M)
-    md = re.sub(r'\|', ' . ', md)
-    # A bullet is its own line of copy. Left joined, two list items donate one
-    # em-dash each and read as a single machine cadence that nobody wrote.
-    md = re.sub(r'^\s*(?:[-*+]|\d+\.)\s+', ' . ', md, flags=re.M)
-    md = re.sub(r'^\s*>\s?', ' . ', md, flags=re.M)
-    md = re.sub(r'[*_>]', ' ', md)
-    return normalise(md)
-
-
-def audit(text):
+def audit(text, locate=None):
     hits = {'vocab': [], 'phrases': [], 'punctuation': [], 'rhythm': [], 'proof': []}
-    low = text.lower()
+    def count_pattern(group, label, pattern):
+        matches = list(re.finditer(pattern, text, re.I))
+        if matches:
+            hits[group].append((label, len(matches)))
+            if locate:
+                for m in matches:
+                    locate(m.start(), label)
 
-    for w in VOCAB:
-        n = len(re.findall(_root_pattern(w), low))
-        if n:
-            hits['vocab'].append((w, n))
-
-    for w in VOCAB_EXACT:
-        n = len(re.findall(rf"(?<!\w){re.escape(w)}(?!\w)", low))
-        if n:
-            hits['vocab'].append((w, n))
-
-    for pat, label in PHRASES:
-        found = re.findall(pat, low)
-        if found:
-            hits['phrases'].append((label, len(found)))
+    for word in VOCAB:
+        count_pattern('vocab', word, _root_pattern(word))
+    for word in VOCAB_EXACT:
+        count_pattern('vocab', word, rf"(?<!\w){re.escape(word)}(?!\w)")
+    for pattern, label in PHRASES:
+        count_pattern('phrases', label, pattern)
 
     # Em-dash density: two or more in one sentence reads as machine cadence.
     # Bounded to a 220-char window on purpose — UI strings (nav items, quiz options,
     # labels) carry no terminal punctuation, so a naive sentence split merges the
     # whole page into one "sentence" and this rule fires on every page. Ask me how
     # I know. A linter that cries wolf gets switched off.
-    for s in re.split(r'(?<=[.!?])\s+', text):
-        for i in range(0, max(1, len(s)), 220):
-            window = s[i:i + 220]
-            if window.count('—') >= 2:
-                hits['punctuation'].append(('two or more em-dashes in one sentence',
-                                            window[:70].strip()))
-                break
-    for s in re.split(r'(?<=[.!?])\s+', text):
-        for i in range(0, max(1, len(s)), 220):
-            window = s[i:i + 220]
-            found = COMPOUND.findall(window)
-            if len(found) >= COMPOUND_FLOOR:
-                hits['punctuation'].append((f'{len(found)} hyphenated compounds stacked '
-                                            'in one sentence', ', '.join(found[:4])))
-                break
+    start = 0
+    for sentence in re.split(r'(?<=[.!?])(\s+)', text):
+        dash_reported = compounds_reported = False
+        for offset in range(0, len(sentence), 220):
+            window = sentence[offset:offset + 220]
+            if not dash_reported and window.count('—') >= 2:
+                label = 'two or more em-dashes in one sentence'
+                hits['punctuation'].append((label, window[:70].strip()))
+                if locate:
+                    locate(start + offset + window.index('—'), label)
+                dash_reported = True
+            compounds = list(COMPOUND.finditer(window))
+            if not compounds_reported and len(compounds) >= COMPOUND_FLOOR:
+                label = f'{len(compounds)} hyphenated compounds stacked in one sentence'
+                hits['punctuation'].append((label, ', '.join(m[0] for m in compounds[:4])))
+                if locate:
+                    locate(start + offset + compounds[0].start(), label)
+                compounds_reported = True
+        start += len(sentence)
 
     # Floor of 3: two semicolons in a long technical page is a style, not a tell.
     if text.count(';') > max(3, len(text) // 1200):
+        if locate:
+            for m in re.finditer(';', text):
+                locate(m.start(), 'semicolon-heavy for web copy')
         hits['punctuation'].append(('semicolon-heavy for web copy', f"{text.count(';')} found"))
 
     # Tricolon: the rule-of-three reflex. Two shapes, deliberately narrow.
@@ -266,9 +185,13 @@ def audit(text):
     for pat in (r'\b(\w{4,}),\s+(\w{4,}),\s+and\s+(\w{4,})\b',
                 r'\b(\w{4,}),\s+(\w{4,})\s+and\s+((?:\w+\s+){1,2}\w+)\s*[.!?,;:]'):
         for m in re.finditer(pat, text):
+            if locate:
+                locate(m.start(), 'rule-of-three list')
             hits['rhythm'].append(('rule-of-three list', m.group(0)[:60]))
 
     for m in PROOF.finditer(text):
+        if locate:
+            locate(m.start(), 'possible invented proof')
         hits['proof'].append(m.group(0).strip())
 
     return hits
@@ -310,56 +233,67 @@ def report(hits, label='', allow_proof=False):
     return score
 
 
-if __name__ == '__main__':
-    # Reading UTF-8 correctly means real non-ASCII now reaches print(), and a
-    # Windows console is cp1252: one CJK character or emoji inside a flagged
-    # snippet would end the run in a UnicodeEncodeError traceback. Replace
-    # rather than raise. Naming the tell is the job; echoing it byte-for-byte
-    # is not, and the suite already asserts this tool never shows a traceback.
+def main():
+    commands = {'align': align_cli, 'compare': compare_cli, 'export': export_cli,
+                'reader': reader_cli, 'seo': seo_cli}
+    if len(sys.argv) > 1 and sys.argv[1] in commands:
+        return commands[sys.argv[1]](sys.argv[2:])
+    parser = argparse.ArgumentParser(description="Score English copy on five editing rules.",
+                                     epilog="Other commands: compare, seo, align, reader, export. Use COMMAND --help for arguments.")
+    parser.add_argument('input', nargs='*', metavar='INPUT', help='UTF-8 file, - for plain stdin, or words with --text')
+    parser.add_argument('--text', action='store_true', help='score the input as literal text')
+    parser.add_argument('--markdown', action='store_true', help='extract Markdown prose (automatic for .md files)')
+    parser.add_argument('--view', metavar='ID', help='score one HTML element by ID')
+    parser.add_argument('--allow-proof', action='store_true', help='report number claims without deducting a point')
+    parser.add_argument('--lines', action='store_true', help='show the source lines containing findings')
+    args = parser.parse_intermixed_args()
+    if not args.input or (not args.text and len(args.input) != 1):
+        parser.error('supply one file, - for stdin, or --text followed by copy')
+
+    path = args.input[0]
+    suffix = Path(path).suffix.lower() if not args.text else ''
+    markdown = args.markdown or suffix == '.md'
+    plain = args.text or path == '-' or suffix == '.txt'
+    if args.view is not None and (plain or markdown):
+        parser.error('--view requires an HTML file')
     try:
-        sys.stdout.reconfigure(errors='replace')
-    except (AttributeError, ValueError):      # already-wrapped or exotic stream
-        pass
-
-    args = sys.argv[1:]
-    if not args:
-        sys.exit(__doc__)
-
-    allow_proof = '--allow-proof' in args
-    args = [a for a in args if a != '--allow-proof']
-
-    as_md = '--markdown' in args
-    args = [a for a in args if a != '--markdown']
-
-    if args[0] == '--text':
-        text = ' '.join(args[1:])
-        if as_md:
-            text = markdown_prose(text)
-    elif args[0].endswith('.md') or as_md:
-        try:
-            text = markdown_prose(read_utf8(args[0]))
-        except (FileNotFoundError, IsADirectoryError, PermissionError) as e:
-            sys.exit(f'deslop: cannot read {args[0]}: {e.strerror}')
-    else:
-        try:
-            html = read_utf8(args[0])
-        except (FileNotFoundError, IsADirectoryError, PermissionError) as e:
-            sys.exit(f'deslop: cannot read {args[0]}: {e.strerror}')
-        if '--view' in args:
-            # score one element only: slice from its id= to the next id="view-…"
-            vid = args[args.index('--view') + 1]
-            start = html.find(f'id="{vid}"')
-            if start < 0:
-                sys.exit(f'no element with id "{vid}"')
-            nxt = html.find('id="view-', start + 1)
-            html = html[start:nxt if nxt > 0 else len(html)]
-        text = visible_text(html)
-
-    # Nothing to score is a failure, not a pass. A cleanse that times out leaves a
-    # zero-byte file, and a gate that stamps an empty file CLEAN reports slop as
-    # clean at exactly the moment the pipeline broke.
-    if not text.split():
-        sys.exit('deslop: no visible copy to score — empty input')
+        if args.text:
+            source = ' '.join(args.input)
+        elif path == '-':
+            source = sys.stdin.buffer.read().decode('utf-8')
+        else:
+            source = Path(path).read_text(encoding='utf-8')
+        if markdown or plain:
+            body = markdown_body(markdown_content(source)) if markdown else source
+            chunks = [(body, 1)]
+        else:
+            page = parse_page(source, args.view)
+            chunks = list(zip(page.parts, page.locations))
+        if args.lines:
+            text, line_at = located_text(chunks)
+        else:
+            text = normalise(''.join(part for part, _ in chunks))
+    except OSError as error:
+        parser.exit(2, f'deslop: cannot read {path}: {error.strerror}\n')
+    except ValueError as error:
+        parser.exit(2, f'deslop: {error}\n')
+    if not text:
+        parser.exit(2, 'deslop: no visible copy to score — empty input\n')
 
     print(f'{len(text.split())} words of visible copy\n')
-    sys.exit(0 if report(audit(text), allow_proof=allow_proof) == 5 else 1)
+    findings = {}
+    def locate(pos, label):
+        findings.setdefault(line_at(pos), set()).add(label)
+
+    hits = audit(text, locate if args.lines else None)
+    if findings:
+        label = '<text>' if args.text else ('<stdin>' if path == '-' else path)
+        lines = source.splitlines()
+        for number in sorted(findings):
+            print(f"{label}:{number} [{', '.join(sorted(findings[number]))}] {lines[number - 1].strip()}")
+    return 0 if report(hits, allow_proof=args.allow_proof) == 5 else 1
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(errors='replace')
+    sys.exit(main())

@@ -7,7 +7,7 @@ The canonical source is **Wikipedia's "Signs of AI writing"**, maintained by Wik
 AI Cleanup (`en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing`) — the closest thing to
 a peer-reviewed catalogue of the tells, updated continuously by people who clean this up
 for a living. Everything below is organised into five groups, because the fix differs per
-group. These five groups are exactly what `tools/deslop.py` scores.
+group. The scorer checks a subset of these editorial patterns. Its exact matches live in [the scorer](../tools/deslop.py).
 
 ---
 
@@ -85,13 +85,7 @@ beats any fabricated number, and it has the advantage of being true.
 
 Removing tells leaves clean, dead copy. Put a person back in:
 
-- **One specific number, name or date per claim.** "Faster" is nothing. "Four minutes
-  instead of forty" is a sentence a human wrote because they timed it.
-- **Vary sentence length hard.** Land a three-word sentence after a long one. Rhythm is
-  the fastest human signal there is.
-- **Say one thing a model would not risk.** An opinion, a preference, a thing that
-  failed. Safety is the texture of AI writing.
-- **Use the reader's actual words.** Mine reviews, tickets, comments. Nobody says
-  `streamline your workflow` out loud.
-- **Keep one rough edge.** A contraction, a fragment, a sentence starting with "And".
-  One rough edge is texture. Five is sloppy.
+- Use a specific number, name or date when the draft supplies one. A measured time can replace a vague promise about speed.
+- Vary sentence length where it helps the reader follow the thought.
+- Keep a personal opinion or trade detail the author actually supplied.
+- Use the reader's words when the source includes them. Preserve quoted wording.

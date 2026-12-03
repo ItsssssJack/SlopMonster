@@ -11,10 +11,20 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Make the PDF extractor available for export tests
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+
       # The catalogue is regexes, so the regression suite is the only thing
       # standing between a tweak and a silently half-blind linter.
       - name: Regression tests
-        run: python3 tools/test_deslop.py
+        run: |
+          python3 tools/test_deslop.py
+          python3 tools/test_editorial.py
+          python3 tools/test_review.py
 
       # The copy/notes split is what keeps the model's change notes out of
       # cleansed.md. No model calls, so it runs here like any other unit test.
@@ -24,4 +34,6 @@ jobs:
       # This is the gate itself, copied as-is into your own repo: point it at
       # whatever file holds your shipped copy. Non-zero below 5/5 fails the build.
       - name: Lint the shipped copy
-        run: python3 tools/deslop.py --text "$(cat examples/gate-sample.txt)"
+        run: |
+          python3 tools/deslop.py examples/gate-sample.txt
+          python3 tools/deslop.py README.md

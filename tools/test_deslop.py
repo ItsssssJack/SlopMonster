@@ -239,6 +239,40 @@ check('README safe tricolon example stays clean',
 check('README tricolon example still fires',
       'rhythm' in groups('Trusted, reliable and built to last.'))
 
+# Run through the CLI to catch discrepancies between input routes.
+def cli(*args, stdin=None):
+    return subprocess.run([sys.executable, f'{here}/deslop.py', *args], input=stdin,
+                          capture_output=True, text=True, encoding='utf-8')
+
+
+with tempfile.TemporaryDirectory() as folder:
+    page = os.path.join(folder, 'copy.html')
+    with open(page, 'w', encoding='utf-8') as fp:
+        fp.write("""<head><title>Leverage</title></head><section id='hero'>
+                 <span title="a > b">Call</span> us.<br><b hidden>Unlock.</b>
+                 <template>Robust.</template></section><footer>Delve.</footer>""")
+    check('view scores only the selected body', cli(page, '--view', 'hero').returncode == 0)
+    check('unscoped page still sees footer', cli(page).returncode == 1)
+    check('missing view is an input error', cli(page, '--view', 'absent').returncode == 2)
+
+smart = 'Whether you’re a roofer or a painter, call us.'
+for result in (cli('--text', smart), cli('-', stdin=smart)):
+    check('smart apostrophe scores consistently', result.returncode == 1 and 'construction' in result.stdout)
+for args in (('--markdown',), ('--view',), ('--unknown',), ('--text', 'Fine.', '--view', 'hero')):
+    result = cli(*args)
+    check('invalid input produces usage', result.returncode == 2 and 'Traceback' not in result.stderr, args)
+
+check('nested inline tags preserve a visible word',
+      'vocab' in groups(visible_text('<p>Un<em>lock</em> it.</p>')))
+for fence, inner in [('~~~~', '~~~'), ('````', '```')]:
+    example = f'{fence}md\n{inner}\nUnlock.\n{inner}\n{fence}\n'
+    check('fences do not count as prose', cli('--markdown', '-', stdin=example).returncode == 2)
+    result = cli('--markdown', '-', stdin=example + 'Call us.')
+    check('score resumes after matching fence', result.returncode == 0)
+check('inline-only example cannot pass empty gate', cli('--markdown', '-', stdin='`Delve`').returncode == 2)
+check('evidenced claims remain visible', '25 teams' in cli('--text', '25 teams', '--allow-proof').stdout
+      and cli('--text', '25 teams', '--allow-proof').returncode == 0)
+
 if fails:
     print(f'{len(fails)} FAILED\n')
     for f in fails:

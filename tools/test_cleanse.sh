@@ -1,60 +1,84 @@
 #!/usr/bin/env bash
-# Regression tests for the copy/notes split in cleanse.sh.
-#
-# The split is what keeps the model's change notes out of cleansed.md. Without it
-# step 4 re-lints the notes as if they were prose and reports CLEAN, which is the
-# gate lying at the one moment you are relying on it.
-#
-# Sources emit_copy out of cleanse.sh rather than reimplementing it, so this test
-# fails if the real function drifts. No model calls, so it runs in CI.
-set -uo pipefail
+# Exercise the public entry point from outside the repo. No model calls.
+set -eu
+cleanse="$(cd "$(dirname "$0")" && pwd)/cleanse.sh"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+export PATH="$tmp:$PATH"
+cat > codex <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+[[ "$1 $2 $3 $4 $5 $7" == 'exec --skip-git-repo-check --sandbox read-only --output-last-message -' ]]
+cat > received
+echo 'codex'
+echo 'TRANSCRIPT'
+echo 'tokens used' >&2
+case "${MODE:-copy}" in
+  fail) echo 'provider failed' >&2; exit 42 ;;
+  timeout) sleep 20 ;;
+  missing) exit 0 ;;
+  *) cat response > "$6" ;;
+esac
+MOCK
+chmod +x codex
 
-HERE="$(cd "$(dirname "$0")" && pwd)"
-eval "$(sed -n "/^NOTES_SENTINEL=/,/^}$/p" "$HERE/cleanse.sh")"
-
-fail=0
-check() {  # check <name> <condition-result>
-  if [ "$2" = "0" ]; then printf '  ok    %s\n' "$1"
-  else printf '  FAIL  %s\n' "$1"; fail=1; fi
+status() {
+    local expected="$1" rc=0
+    shift
+    "$@" > out 2> err || rc=$?
+    [[ "$rc" == "$expected" ]] || { cat err >&2; echo "expected $expected, got $rc" >&2; exit 1; }
 }
 
-# ── the ordinary reply ──────────────────────────────────────────────────────
-out="$(printf 'Line one.\nLine two.\n\n%s\n- killed a tell\n' "$NOTES_SENTINEL" | emit_copy 2>/dev/null)"
-[ "$out" = "$(printf 'Line one.\nLine two.')" ]; check 'copy is the text above the sentinel' $?
-err="$(printf 'Copy.\n\n%s\n- killed a tell\n' "$NOTES_SENTINEL" | emit_copy 2>&1 >/dev/null)"
-case "$err" in *'killed a tell'*) check 'notes go to stderr' 0;; *) check 'notes go to stderr' 1;; esac
-case "$out" in *'killed a tell'*) check 'notes stay OUT of stdout' 1;; *) check 'notes stay OUT of stdout' 0;; esac
+marker='<<<SLOPMONSTER-NOTES>>>'
+printf 'Edit this draft.\n' > 'input draft'
+printf '    An indented line.\n\n---\ncodex\ntokens used\nKeep %s inline.\n' "$marker" > expected
+{ cat expected; printf '\n\n%s\n- shortened opener\n' "$marker"; } > response
+status 0 "$cleanse" 'input draft'
+cmp expected out
+grep -q 'shortened opener' err
+grep -q '^Edit this draft\.$' received
+grep -q 'TEXT TO EDIT' received
 
-# ── a draft that legitimately contains --- ──────────────────────────────────
-# The old separator was a bare `---`, which is both a markdown rule and a YAML
-# frontmatter delimiter, so splitting on it truncated any draft containing one.
-body="$(printf 'Intro.\n\n---\n\nAfter the rule.\nFinal line.\n\n%s\n- a note\n' "$NOTES_SENTINEL" | emit_copy 2>/dev/null)"
-case "$body" in *'Final line.'*) check 'copy past a --- survives' 0;; *) check 'copy past a --- survives' 1;; esac
-case "$body" in *'---'*) check 'the --- itself is preserved' 0;; *) check 'the --- itself is preserved' 1;; esac
-case "$body" in *'a note'*) check 'notes not leaked past a ---' 1;; *) check 'notes not leaked past a ---' 0;; esac
+printf 'Only copy.\n' > response
+status 0 "$cleanse" - < 'input draft'
+cmp response out
+grep -q WARNING err
 
-# ── no sentinel: fail OPEN, never eat the copy ──────────────────────────────
-out="$(printf 'Only copy.\nSecond line.\n' | emit_copy 2>/dev/null)"
-case "$out" in *'Second line.'*) check 'missing sentinel keeps all copy' 0;; *) check 'missing sentinel keeps all copy' 1;; esac
-err="$(printf 'Only copy.\n' | emit_copy 2>&1 >/dev/null)"
-case "$err" in *WARNING*) check 'missing sentinel warns loudly' 0;; *) check 'missing sentinel warns loudly' 1;; esac
+printf 'Only copy.\n%s\n' "$marker" > response
+status 0 "$cleanse" < 'input draft'
+[[ ! -s err ]]
+printf '%s\n- notes only\n' "$marker" > response
+status 1 "$cleanse" 'input draft'
+[[ ! -s out ]]
+printf 'Copy.\n%s\nMore copy.\n%s\n- note\n' "$marker" "$marker" > response
+status 1 "$cleanse" 'input draft'
+[[ ! -s out ]]
+grep -q 'multiple notes markers' err
+status 1 env MODE=missing "$cleanse" 'input draft'
+[[ ! -s out ]]
+status 42 env MODE=fail "$cleanse" 'input draft'
+[[ ! -s out ]]
+grep -q 'provider failed' err
+status 124 env MODE=timeout TIMEOUT=1 "$cleanse" 'input draft'
+[[ ! -s out ]]
+status 66 "$cleanse" missing-file
+status 66 "$cleanse" - < /dev/null
+status 1 env TIMEOUT=invalid "$cleanse" 'input draft'
+grep -q TIMEOUT err
+status 64 "$cleanse" 'input draft' extra
+# Force both executable lookups to miss, independent of the host installation.
+status 127 python3 - "${cleanse%.sh}.py" <<'PYTEST'
+from pathlib import Path
+import runpy
+import sys
+from unittest.mock import patch
 
-# ── sentinel with nothing after it ──────────────────────────────────────────
-err="$(printf 'Copy only.\n\n%s\n' "$NOTES_SENTINEL" | emit_copy 2>&1 >/dev/null)"
-[ -z "$err" ]; check 'empty notes print nothing to stderr' $?
-
-# ── the blank lines before the sentinel are not published ───────────────────
-# The model separates the sentinel from the copy with a blank line. Without the
-# trim, every cleansed file ends in trailing whitespace.
-# Asserted through a FILE, not "$(...)": command substitution strips trailing
-# newlines, so a $()-based check cannot see this bug at all and passes either way.
-tmp="$(mktemp)"
-printf 'Copy ends here.\n\n\n%s\n- a note\n' "$NOTES_SENTINEL" | emit_copy 2>/dev/null >"$tmp"
-[ "$(wc -c <"$tmp" | tr -d ' ')" = "16" ]; check 'blank lines before the sentinel are trimmed' $?
-rm -f "$tmp"
-
-# ── the sentinel must not match when quoted inside prose ────────────────────
-out="$(printf 'We use the `%s` marker.\nStill copy.\n' "$NOTES_SENTINEL" | emit_copy 2>/dev/null)"
-case "$out" in *'Still copy.'*) check 'sentinel inside a line is not a split point' 0;; *) check 'sentinel inside a line is not a split point' 1;; esac
-
-[ "$fail" = "0" ] && echo "all cleanse tests passed" || { echo "cleanse tests FAILED"; exit 1; }
+sys.argv = [sys.argv[1], 'input draft']
+sys.path.insert(0, str(Path(sys.argv[0]).parent))
+with patch('shutil.which', return_value=None):
+    runpy.run_path(sys.argv[0], run_name='__main__')
+PYTEST
+grep -q 'Edit this draft' out
+grep -q 'codex CLI missing' err
+echo 'all cleanse tests passed'
