@@ -8,35 +8,23 @@ Created by Jack Roberts. This fork keeps the original artwork and MIT licence. [
 
 ## Quick start
 
-Use Git and Python 3 (the repository tests on 3.11). The scorer uses the standard library. Run these commands in a shell:
+### Try it in Codex
 
-```bash
-git clone https://github.com/3pepe3/SlopMonster
-cd SlopMonster
-python3 tools/deslop.py --lines --text 'We can streamline your review.'
-```
+Paste this example into a Codex chat after installing the skill.
 
 ```text
-5 words of visible copy
-
-<text>:1 [streamline] We can streamline your review.
-  AI vocabulary:
-    · streamline  (1)
-
-  score 4/5  needs a cleanse
+Use $slopmonster to review this email. Show the score and quote the words
+you would cut. Keep the request and its deadline.
+Draft: To streamline the review, please send the signed form by Friday.
 ```
 
-The command exits 1 because one rule fired. If the point of the email is to get the draft back by Friday, say that. Only include the deadline if it is real.
+The scorer flags `streamline` and gives the draft **4/5**. To get a replacement you can send, follow up with “Rewrite it in one sentence. Return only the email.” One possible edit is “Please send the signed form by Friday.”
 
-```bash
-python3 tools/deslop.py --text 'Please send the draft by Friday.'
-```
-
-That scores **5/5** and exits 0. For a first check on a file, run `python3 tools/deslop.py README.md`. [Python downloads](https://www.python.org/downloads/) · [Git downloads](https://git-scm.com/downloads)
+For your own draft, paste the text or name a file in your Codex workspace. Include the job posting, original email or article brief when you want Codex to check an edit against its source. [Worked Codex prompts](docs/workflows.md)
 
 ### Install as a Codex skill
 
-On Linux or macOS with Codex installed, run this from the cloned repository. It links the whole checkout so the skill can find its tools and prompt. If an installation already occupies the destination, the command prints its path.
+On Linux or macOS with Codex installed, run this from the repository root. The link gives the skill access to its tools and editing prompt. If the destination exists, the command prints its path. [Clone the repository](#try-the-scripts-in-a-terminal)
 
 ```bash
 skill_dir="${CODEX_HOME:-$HOME/.codex}/skills/slopmonster"
@@ -48,14 +36,26 @@ else
 fi
 ```
 
-Open a fresh Codex session, check that `slopmonster` appears in the skill list, then try:
+Open a fresh Codex session, check that `slopmonster` appears in the skill list, then paste the email prompt above. The independent edit and blind reader require an authenticated Codex CLI. [Codex CLI](https://developers.openai.com/codex/cli/) · [Skill instructions](SKILL.md)
 
-```text
-Use $slopmonster to review this email. Show the line you would change and keep the deadline.
-To streamline the review, please send the signed form by Friday.
+### Try the scripts in a terminal
+
+Clone the project if you need a checkout. Run the scripts from its root with Python 3 (CI uses 3.11).
+
+```bash
+git clone https://github.com/3pepe3/SlopMonster
+cd SlopMonster
+python3 tools/deslop.py --lines --text 'We can streamline your review.'
 ```
 
-A review returns the score and findings. Ask for a rewrite to receive edited copy. The independent edit and blind reader require a working, authenticated Codex CLI. [Codex CLI](https://developers.openai.com/codex/cli/) · [Skill instructions](SKILL.md)
+The command prints the flagged line and exits 1. Try a clean draft and then run the offline examples.
+
+```bash
+python3 tools/deslop.py --text 'Please send the signed form by Friday.'
+bash examples/try-workflows.sh
+```
+
+The first command scores **5/5** and exits 0. The script compares a job posting with a CV, catches a changed email deadline and counts a phrase in a blog post. [Script source](examples/try-workflows.sh) · [All commands and exit codes](docs/commands.md)
 
 ## The loop
 
@@ -73,7 +73,7 @@ A review returns the score and findings. Ask for a rewrite to receive edited cop
 
 | When you want to… | Start here |
 | --- | --- |
-| <a id="tailor-a-job-application-email-or-blog-post"></a>Check a résumé against a posting | <a id="inspect-the-résumé-you-will-submit"></a>[Job application](docs/workflows.md#job-application) · Recover the text an employer might see and check the evidence behind each term. |
+| <a id="tailor-a-job-application-email-or-blog-post"></a>Check a CV or resume against a job posting | <a id="inspect-the-résumé-you-will-submit"></a>[Job application](docs/workflows.md#job-application) · Check that someone reading the PDF or Word file can find your experience and contact details. |
 | <a id="test-what-a-reader-takes-away"></a>Get a useful reply to an email | [Email](docs/workflows.md#email) · Check who acts next and whether the deadline survived the edit. |
 | <a id="check-keyword-frequency-and-placement"></a>Make a blog post easier to find and read | [Blog post](docs/workflows.md#blog-post) · Measure phrase placement and check whether the article answers its question. |
 | <a id="review-an-edit-against-its-source"></a>Run a fresh edit or investigate a failed check | <a id="the-cleanse-is-a-fresh-codex-pass"></a>[Command reference](docs/commands.md) · Look up arguments and find out what an exit code means. |

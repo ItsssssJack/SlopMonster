@@ -1,6 +1,6 @@
 # Command reference
 
-[SlopMonster](../README.md) · [Worked examples](workflows.md)
+[SlopMonster](../README.md) · [Codex prompts and worked examples](workflows.md) · [Runnable offline demo](../examples/try-workflows.sh)
 
 Run from the checkout root with Python 3. The score, `compare`, `align`, `seo` and `export` run locally. PDF extraction needs Poppler’s `pdftotext` on PATH. The reader and cleanse use an authenticated Codex CLI. In examples below, filenames such as `draft.md` stand for your own documents. Use `python3 tools/deslop.py COMMAND --help` for a subcommand, or omit `COMMAND` for scorer help.
 
@@ -34,7 +34,7 @@ The report shows changed passages and their line numbers. It checks numbers, cal
 ## Align with a brief
 
 ```bash
-python3 tools/deslop.py align posting.txt resume.md --keyword 'PostgreSQL' --keyword 'incident response'
+python3 tools/deslop.py align posting.txt cv.md --keyword 'PostgreSQL' --keyword 'incident response'
 ```
 
 Supply one or more terms. Each gets the first exact matching excerpt from each document, ignoring case and folding whitespace. A missing term prints `no exact match`. Use the scorer’s file type conventions or pass one input through stdin. Markdown inline code counts for alignment. Exit 0 includes missing matches, and invalid input exits 2. Review synonyms and the experience behind the words before adding a term.
@@ -51,11 +51,13 @@ The report shows up to eight frequent body words after an English stopword filte
 
 HTML title and meta description are checked separately from the body count. H1 and H2 placement is reported for HTML and Markdown. Markdown analysis skips leading YAML front matter and fenced examples. File types follow the scorer. Override with `--format html`, `markdown` or `text`. Stdin defaults to plain text. A valid report, including zero matches, exits 0. Invalid input exits 2.
 
-## Extract a résumé
+<a id="extract-a-résumé"></a>
+
+## Read the text in a CV or resume file
 
 ```bash
-python3 tools/deslop.py export resume.pdf --source resume.md > recovered.txt
-python3 tools/deslop.py export resume.docx --expect 'Experience' --expect 'Billing migration'
+python3 tools/deslop.py export cv.pdf --source cv.md > recovered.txt
+python3 tools/deslop.py export cv.docx --expect 'Experience' --expect 'Billing migration'
 ```
 
 Stdout contains the recovered text. Stderr reports review items. `--source` compares a UTF-8 text or Markdown original for common English section headings and visible contact details. Repeat `--expect TEXT` in the intended reading order for custom checks.
@@ -65,7 +67,7 @@ PDF uses Poppler to extract text and look for blank pages and possible columns. 
 ## Test a reader
 
 ```bash
-python3 tools/deslop.py reader job resume.pdf --brief posting.txt
+python3 tools/deslop.py reader job cv.pdf --brief posting.txt
 python3 tools/deslop.py reader email reply.txt --brief request.txt
 python3 tools/deslop.py reader blog article.md
 ```
