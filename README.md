@@ -60,9 +60,9 @@ A review returns the score and findings. Ask for a rewrite to receive edited cop
 ## The loop
 
 1. **Score** the original. Each of five rule groups can cost one point.
-2. **Edit** the flagged line in context. Keep the author's voice and any qualifications the reader relies on.
+2. **Edit** for the reader. Check that the opening answers their first question and each paragraph takes them further. Review flagged lines in that context. Keep the author's voice and any qualifications the reader relies on.
 3. **Check** the revision against the original. For a second editorial opinion, run the independent Codex edit.
-4. **Rescore** the exact copy you plan to use. Five points means the scorer found no blocking patterns. A person still needs to check the claims.
+4. **Rescore** the exact copy you plan to use. Five points means the scorer found no blocking patterns. Read the whole draft for unsupported claims and repeated ideas. A clean score alone cannot catch either.
 
 <a id="what-the-scorer-hunts"></a>
 <a id="the-one-hard-rule"></a>
@@ -91,6 +91,6 @@ The Ridgeline Roofing case follows a page from its wireframe to the finished hea
 <a id="what-this-is-built-on"></a>
 <a id="test-an-editing-prompt"></a>
 
-- [Five rewrite principles](references/principles.md) — decide what to put in place of a vague sales claim.
+- [Five rewrite principles](references/principles.md) — review the opening, follow the argument and check the evidence.
 - [Editorial sources and credits](references/sources.md) — trace the catalogue, editing method and original authorship.
 - [Command owners and tests](docs/commands.md#verification) — run the offline suite or choose the six-call live editing test when changing the prompt.

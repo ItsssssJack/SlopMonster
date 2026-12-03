@@ -19,16 +19,16 @@ The original project credits four humanizers for parts of its editing method.
 | [lguz/humanize-writing-skill](https://github.com/lguz/humanize-writing-skill) | Three editing passes and a vocabulary list organized by priority. |
 | [haidrrrry/humanize-ai-writing](https://github.com/haidrrrry/humanize-ai-writing) | The portable prompt approach used for a manual edit. |
 
-## The copywriting principles
+## Editorial guidance
 
-- **Steve Krug**, *Don't Make Me Think* (2000) — principle 1.
-- **Daniel Priestley** — pitch order: problem and insight before product. Principle 2.
-- **Alex Hormozi** — the offer-side version of the same argument: named pain, checkable
-  specificity, proof you actually own. Principles 2, 3 and the never-invent-proof rule
-  rhyme with his playbook.
-- **The category benchmark**: before rewriting a page, read the five best live pages in
-  its category and quote their headlines verbatim. The bar is what the reader has already
-  seen, not what sounds nice in isolation.
+Steve Krug's *Don't Make Me Think* informs the emphasis on making information easy
+to understand. The original marketing examples drew on Daniel Priestley's
+problem-first pitch order and Alex Hormozi's work on offers and supporting claims.
+
+[principles.md](principles.md) applies that guidance according to the document's
+purpose. A README should explain the project early. A sales page may need to
+establish a customer problem before describing the offer. Neither approach calls
+for invented evidence.
 
 ## The cleanse pass
 

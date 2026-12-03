@@ -49,9 +49,11 @@ Look for the setup that makes the reader wait for the actual claim.
 | `that's where X comes in` | `That's where Acme comes in` | State what X does |
 | `say goodbye to` | `Say goodbye to guesswork` | Name what replaces it |
 | `imagine a…` | `Imagine a world where…` | Show it instead |
-| hedged benefit | `helps you to`, `can help you` | One verb, committed |
-| stacked hedging | `may potentially`, `could possibly` | One hedge maximum, ideally zero |
+| hedged benefit | `helps you to`, `can help you` | Describe the benefit at the certainty the evidence supports |
+| stacked hedging | `may potentially`, `could possibly` | Remove redundant hedges while preserving uncertainty |
 | self-answering question | `The result? Faster shipping.` | A sentence |
+
+Read adjacent sentences for repeated metaphors and back-to-back hooks. Keep ordinary prose visible when it triggers a finding.
 
 A closing paragraph that repeats the introduction can cost the reader time even when it scores clean. Keep a closing request or deadline that adds something.
 
@@ -85,3 +87,5 @@ Removing tells leaves clean, dead copy. Put a person back in:
 - Vary sentence length where it helps the reader follow the thought.
 - Keep a personal opinion or trade detail the author actually supplied.
 - Use the reader's words when the source includes them. Preserve quoted wording.
+
+Use the [editing principles](principles.md) to review the opening and progression of the complete draft.
