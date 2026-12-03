@@ -24,15 +24,23 @@ For your own draft, paste the text or name a file in your Codex workspace. Inclu
 
 ### Install as a Codex skill
 
-Download and extract the [v0.1.0 ZIP](https://github.com/3pepe3/SlopMonster/archive/refs/tags/v0.1.0.zip). On Linux or macOS, run this from the extracted folder with Python and Git installed.
+Download and extract the [v0.2.0 package](https://github.com/3pepe3/SlopMonster/releases/download/v0.2.0/slopmonster-0.2.0.zip). Open a terminal in the extracted folder and start the [interactive installer](tools/install_tui.py) with Python 3.11 or newer on Linux or macOS.
 
 ```bash
-python3 tools/install_release.py v0.1.0
+python3.12 tools/install_tui.py
+```
+
+Select the Codex skill and add local transcription if you need it. You can also install Whisper on its own. Pick one or more models and a spoken language. Review the model sizes and destinations. Press `q` on the review screen to preview without downloading anything. [Interactive installation guide](docs/releases.md#interactive-setup) · [Test in a temporary directory](docs/releases.md#try-the-installer-in-isolation)
+
+To install the tagged skill directly, run this command from the same folder with Git installed.
+
+```bash
+python3 tools/install_release.py v0.2.0
 ```
 
 The installer prints the commit and the Codex skill directory. You can later update to the latest stable tag, return to a specific version or uninstall. [Release installation guide](docs/releases.md)
 
-Open a fresh Codex session, check that `slopmonster` appears in the skill list, then paste the email prompt above. The same skill reviews voiceover scripts and exports subtitles. Only transcription from audio needs a local Whisper model. The independent edit and blind reader require an authenticated Codex CLI. [Codex CLI](https://developers.openai.com/codex/cli/) · [Skill instructions](SKILL.md)
+Open a fresh Codex session, check that `slopmonster` appears in the skill list, then paste the email prompt above. The same skill reviews voiceover scripts and exports subtitles. To select a transcription model and language, follow the [local Whisper setup](docs/spoken-scripts.md#transcribe-a-rehearsal-locally). The independent edit and blind reader require an authenticated Codex CLI. [Codex CLI](https://developers.openai.com/codex/cli/) · [Skill instructions](SKILL.md)
 
 ### Try the scripts in a terminal
 
@@ -90,7 +98,7 @@ The Ridgeline Roofing case follows a page from its wireframe to the finished hea
 <a id="what-this-is-built-on"></a>
 <a id="test-an-editing-prompt"></a>
 
-- [Release notes](CHANGELOG.md) — scorer changes and script locations for version 0.1.0.
+- [Release notes](CHANGELOG.md) — installer changes in v0.2.0 and the release history.
 - [Five rewrite principles](references/principles.md) — review the opening, follow the argument and check the evidence.
 - [Editorial sources and credits](references/sources.md) — trace the catalogue, editing method and original authorship.
 - [Command owners and tests](docs/commands.md#verification) — run the offline suite or choose the six-call live editing test when changing the prompt.

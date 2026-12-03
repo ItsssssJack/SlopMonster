@@ -1,6 +1,6 @@
 ---
 name: slopmonster
-description: Review or rewrite English copy that sounds generic or machine-written. Use for “de-slop this,” “humanize this,” or “does this sound like AI?” across emails, landing pages, READMEs and scripts. Use for comparing drafts, tailoring a résumé or cover letter to a job posting, aligning an email with a request, reviewing keyword placement, running a blind reader test, or checking text recovered from a PDF or DOCX résumé. Use for spoken-script review, rehearsal comparison and timed subtitles.
+description: Review or rewrite English copy that sounds generic or machine-written. Use for “de-slop this,” “humanize this,” or “does this sound like AI?” across emails, landing pages, READMEs and scripts. Use for comparing drafts, tailoring a résumé or cover letter to a job posting, aligning an email with a request, reviewing keyword placement, running a blind reader test, or checking text recovered from a PDF or DOCX résumé. Use for spoken-script review, rehearsal comparison, timed subtitles and local Whisper setup.
 ---
 
 # SlopMonster
@@ -52,9 +52,19 @@ Read the brief and draft first. For a PDF or DOCX résumé, use `python3 tools/d
 - **Email.** Take the subject and requested action from the original message or brief. Use the recipient’s term for the project where it helps them recognize the thread. Check the reply for the answer, who acts next and any deadline the source actually gives. Repeating the project name in every paragraph serves little purpose.
 - **Blog post.** Identify the question behind the search phrase. Read the opening for an answer and the relevant section for evidence or instructions. Use the keyword report below to inspect title and heading placement. Keep an existing title if it describes the article clearly.
 
+## Set up the skill or local transcription
+
+When someone wants to pick features in a terminal, give them the [interactive installer](tools/install_tui.py) command from a checkout containing it.
+
+```bash
+python3.12 tools/install_tui.py
+```
+
+The Codex skill and audio setup can be selected independently. Review shows the model sizes and install destinations. For a test alongside an existing install, follow the [isolated setup example](docs/releases.md#try-the-installer-in-isolation). For scripted audio setup, use the [Whisper installer](tools/setup_whisper.py). Repeat `--model` for several models. Apply the requested language to compatible models or omit it to use each model’s default. When working from the v0.1.0 tag, use its [manual audio instructions](docs/spoken-scripts.md#set-up-audio-from-v010).
+
 ## Review speech and recordings
 
-For an English voiceover, run `python3 tools/deslop.py speech` with the script path or stdin. Preserve the speaker’s intended line breaks. Quote the passage and explain what to listen for. For an audio take, use `transcribe` with a local model. Use `rehearsal` to compare the timed words with the script, then quote the timestamp for any changed commitment. For subtitles, use `captions` on a corrected copy of the word-timed transcript. [Recording workflow and examples](docs/spoken-scripts.md)
+For an English voiceover, run `python3 tools/deslop.py speech` with the script path or stdin. Preserve the speaker’s intended line breaks. Quote the passage and explain what to listen for. For an audio take, use the audio environment’s Python to run `transcribe` with the local model. Use `rehearsal` to compare the timed words with the script, then quote the timestamp for any changed commitment. For subtitles, use `captions` on a corrected copy of the word-timed transcript. [Recording workflow and examples](docs/spoken-scripts.md)
 
 ## Test what a reader can recover
 

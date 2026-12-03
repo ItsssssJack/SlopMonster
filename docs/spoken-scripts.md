@@ -36,15 +36,57 @@ These English heuristics use a small verb list and nearby words. They can miss a
 
 ## Transcribe a rehearsal locally
 
-Only `transcribe` needs the optional audio packages. Use a separate environment for them. The steps below use Python 3.12 and a faster-whisper model in CTranslate2 format. The model directory must include its tokenizer. Obtain the model before working offline. [Python dependencies](../requirements-audio.txt) · [English tiny model files](https://huggingface.co/Systran/faster-whisper-tiny.en/tree/main)
+Only `transcribe` needs Whisper. From a SlopMonster checkout containing the [setup script](../tools/setup_whisper.py), run this once on Linux or macOS with Python 3.11 or newer, venv support and internet access. Python 3.12 is the tested interpreter.
+
+```bash
+python3.12 tools/setup_whisper.py
+```
+
+Setup creates a private Python environment under `~/.local/share/slopmonster/whisper`, installs the [pinned audio packages](../requirements-audio.txt) and by default downloads the English `tiny.en` model (about 78 MB, plus Python packages). It verifies each model file by SHA-256, loads the model on CPU offline and prints the command for your checkout. Replace `take.wav` with your recording and pick a new output filename.
+
+```bash
+audio_dir="$HOME/.local/share/slopmonster/whisper"
+"$audio_dir/venv/bin/python" tools/deslop.py transcribe take.wav \
+  --model "$audio_dir/tiny.en" --language en > take.json
+```
+
+To use another location, pass `--prefix /path/to/empty-directory` to setup. Rerun the same command after an interruption. Setup reuses verified files and downloads missing or damaged ones. Package and model downloads happen during setup. Transcription runs locally. You can install multiple models under the same prefix. Each has its own directory and shares the Python environment. If you already have Whisper JSON produced with `--word_timestamps True`, start with that file. [English model](https://huggingface.co/Systran/faster-whisper-tiny.en) · [Whisper CLI](https://github.com/openai/whisper/blob/main/whisper/transcribe.py)
+
+### Choose a model for your recording
+
+For Spanish captions, install a multilingual model and tell setup which language you intend to transcribe. For recordings in different languages, use `auto`. Setup prints a transcription command with your selections. You can change the language for the next recording by passing a different code to `transcribe`.
+
+```bash
+python3.12 tools/setup_whisper.py --list-models
+python3.12 tools/setup_whisper.py --list-languages
+python3.12 tools/setup_whisper.py --model small --language es
+```
+
+For a short test model and a larger model in the same environment, run `python3.12 tools/setup_whisper.py --model tiny --model small --language es`. To pick them from a menu, use [interactive setup](releases.md#interactive-setup).
+
+With the default prefix, run either of these after installing `small`. The output is in the language spoken in the recording.
+
+```bash
+audio_dir="$HOME/.local/share/slopmonster/whisper"
+"$audio_dir/venv/bin/python" tools/deslop.py transcribe voz.wav --model "$audio_dir/small" --language es > voz.json
+"$audio_dir/venv/bin/python" tools/deslop.py transcribe interview.wav --model "$audio_dir/small" --language auto > interview.json
+```
+
+With no options, setup keeps the lightweight English default. Supplying only `--language es` or `--language auto` selects multilingual `tiny`. An explicit multilingual model defaults to detection. Names ending in `.en` support English only. For Cantonese (`yue`), choose `large-v3` or `large-v3-turbo` explicitly. The model list includes approximate download sizes. Compare a representative clip before choosing a larger model. [Whisper model sizes and languages](https://github.com/openai/whisper#available-models-and-languages) · [Multilingual small model](https://huggingface.co/Systran/faster-whisper-small)
+
+Whisper estimates when each word begins and ends. SlopMonster uses those timings to write either SRT captions or karaoke ASS. For SRT, check that each phrase appears on time. For karaoke, replay individual highlights against the recording. Correcting a word’s spelling keeps its original timing. To move a highlight, edit its start and end times. [Word timestamps in faster-whisper](https://github.com/SYSTRAN/faster-whisper#word-level-timestamps)
+
+### Set up audio from v0.1.0
+
+That archive predates the setup script. From its extracted directory, these commands install the same packages and fetch the model into a local cache.
 
 ```bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-audio.txt
-.venv/bin/python tools/deslop.py transcribe take.wav --model /path/to/local/model --language en > take.json
+model_dir="$HOME/.cache/slopmonster/models/tiny.en"
+.venv/bin/python -c 'from huggingface_hub import snapshot_download; import sys; snapshot_download("Systran/faster-whisper-tiny.en", revision="0d3d19a32d3338f10357c0889762bd8d64bbdeba", local_dir=sys.argv[1], allow_patterns=["config.json", "tokenizer.json", "vocabulary.txt", "model.bin"])' "$model_dir"
+.venv/bin/python tools/deslop.py transcribe take.wav --model "$model_dir" --language en > take.json
 ```
-
-Use new output filenames for shell redirection. The command runs inference on CPU and prints JSON with a start and end time for each recognized word. Omit `--language` for language detection. If you already have OpenAI Whisper JSON produced with `--word_timestamps True`, start with that file. [faster-whisper](https://github.com/SYSTRAN/faster-whisper) · [Whisper CLI](https://github.com/openai/whisper/blob/main/whisper/transcribe.py)
 
 ## Try a timestamped comparison without a recording
 

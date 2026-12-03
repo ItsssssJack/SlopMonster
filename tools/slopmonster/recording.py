@@ -50,7 +50,7 @@ def transcribe_cli(argv):
     parser = argparse.ArgumentParser(description='Transcribe a local recording on CPU to word-timed JSON.')
     parser.add_argument('audio', type=Path)
     parser.add_argument('--model', required=True, type=Path, help='local faster-whisper model directory')
-    parser.add_argument('--language', help='language code, e.g. en (default: detect)')
+    parser.add_argument('--language', type=str.lower, help='language code, e.g. en or es; auto or omitted detects the language on multilingual models')
     args = parser.parse_args(argv)
     if not args.audio.is_file() or not args.model.is_dir():
         parser.exit(2, 'transcribe: supply a local audio file and model directory\n')
@@ -62,7 +62,14 @@ def transcribe_cli(argv):
         parser.exit(2, 'transcribe: install faster-whisper in this Python environment\n')
     try:
         model = WhisperModel(str(args.model.resolve()), device='cpu', compute_type='int8', local_files_only=True)
-        segments, _ = model.transcribe(str(args.audio), language=args.language, word_timestamps=True)
+        language = None if args.language == 'auto' else args.language
+        if args.language == 'auto' and len(model.supported_languages) == 1:
+            raise ValueError('automatic language detection requires a multilingual model')
+        if language and language not in model.supported_languages:
+            raise ValueError(f'language {language!r} is unsupported by this model; check the code or use a multilingual model')
+        if language and len(model.supported_languages) > 1 and model.hf_tokenizer.token_to_id(f'<|{language}|>') is None:
+            raise ValueError(f'this model lacks the language token for {language!r}')
+        segments, _ = model.transcribe(str(args.audio), language=language, word_timestamps=True)
         data = {'segments': [{'text': s.text, 'words': [
             {'word': w.word, 'start': float(w.start), 'end': float(w.end)} for w in (s.words or [])
         ]} for s in segments]}

@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.2.0 · 2026-12-04
+
+- Choose the Codex skill and optional Whisper models in the [terminal installer](docs/releases.md#interactive-setup). Audio setup accepts repeated `--model` options for scripted installs.
+
+- Added an optional [Whisper setup script](tools/setup_whisper.py) that installs the CPU backend and downloads and verifies a selected English or multilingual model. Choose a language or enable automatic detection. [Setup guide](docs/spoken-scripts.md#transcribe-a-rehearsal-locally)
+
 ## 0.1.0 · 2026-12-03
 
 This is the first tagged release of the fork. Run `python3 tools/deslop.py --version` to print the version from the checkout.

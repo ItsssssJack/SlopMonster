@@ -108,7 +108,11 @@ A failed Codex process passes its own status through. [Shell entry point](../too
 
 Transcription and caption export exit 0 on success. Invalid inputs exit 2. [Worked recording and subtitle examples](spoken-scripts.md)
 
+Run `python3.12 tools/setup_whisper.py [--model NAME] [--language CODE] [--prefix DIR]` to install the CPU backend and your chosen model. Repeat `--model` to install several models in one environment. Use `--list-models` for names and sizes, or `--list-languages` for language codes. Pass `auto` for detection with a multilingual model. [Setup and first transcription](spoken-scripts.md#transcribe-a-rehearsal-locally)
+
 ## Release installer
+
+For interactive selection, run `python3.12 tools/install_tui.py [--tag VERSION] [--prefix DIR]`. The TUI requires interactive input and output and a working terminal type in `TERM`. Applying successfully or quitting from review exits 0. Exit 1 reports a setup failure. Exit 2 covers invalid arguments or an unsupported terminal. Ctrl+C during the menu exits 130. [Terminal controls](releases.md#interactive-setup)
 
 Use `python3 tools/install_release.py [VERSION]` for a tagged Codex installation or `--uninstall` to move it to a backup. [Download and update guide](releases.md)
 
@@ -122,6 +126,8 @@ python3 tests/test_editorial.py
 python3 tests/test_review.py
 python3 tests/test_speech.py
 python3 tests/test_install_release.py
+python3 tests/test_setup_whisper.py
+python3 tests/test_install_tui.py
 bash tests/test_cleanse.sh
 python3 tools/deslop.py examples/gate-sample.txt
 for page in README.md SKILL.md CHANGELOG.md docs/*.md references/*.md examples/*.md; do
@@ -129,6 +135,6 @@ for page in README.md SKILL.md CHANGELOG.md docs/*.md references/*.md examples/*
 done
 ```
 
-The suites check scoring, input extraction, alignment, keyword counts, draft comparison, reader isolation and export handling. The sample and all documentation pages should report 6/6. [CI workflow](../.github/workflows/slop.yml) · [Score CLI](../tools/deslop.py) · [Copy extraction](../tools/slopmonster/copy_input.py)
+The suites cover the writing and export commands. Installer tests also exercise release selection, model verification and keyboard navigation through review and cancellation. The sample and all documentation pages should report 6/6. [CI workflow](../.github/workflows/slop.yml) · [Score CLI](../tools/deslop.py) · [Copy extraction](../tools/slopmonster/copy_input.py)
 
 After editing the model prompt, `python3 tests/test_preservation.py` runs six **live Codex calls** on synthetic drafts. It checks that clean versions come back verbatim and that each paired version loses only its added opener. [Preservation cases](../tests/test_preservation.py)
