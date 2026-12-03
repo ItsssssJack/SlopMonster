@@ -1,8 +1,13 @@
 # Five principles
 
-The rewrite half of the system. De-slopping removes what is wrong; these decide what the
-line should say instead. Each one carries a real before/after from the Ridgeline Roofing
-build (`examples/ridgeline-roofing.md` has the full set).
+[SlopMonster](../README.md) · [Ridgeline Roofing case](../examples/ridgeline-roofing.md)
+
+Use these five principles after the scorer has identified a vague line. The examples below come from one roofing project. Bring your own sources for specifications, warranty terms and customer claims.
+
+```text
+Use $slopmonster to edit this landing page. Keep the offer and warranty terms
+exactly as supplied. Show me which source detail supports the revised headline.
+```
 
 ## 1 · Don't make me think
 *Steve Krug, "Don't Make Me Think", 2000.*

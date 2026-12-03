@@ -6,7 +6,7 @@ tools. We only ran the loop on it. This is the receipt the README numbers come f
 
 ## Step 1 — Lint the original
 
-```
+```console
 $ python3 tools/deslop.py --text "…seven sentences from the live page…"
 112 words of visible copy
 
@@ -46,7 +46,7 @@ copy this repo is shipping.
 
 ## Step 3 — The cleanse (a fresh Codex pass via the codex CLI, one call, 40s)
 
-```
+```console
 $ tools/cleanse.sh original.txt > cleansed.txt
 ```
 
@@ -70,7 +70,7 @@ em dashes. It cut "rich product experience". It kept the rough "And" opening.
 
 ## Step 4 — Re-lint
 
-```
+```console
 $ python3 tools/deslop.py --text "$(cat cleansed.txt)"
 119 words of visible copy
 
@@ -81,5 +81,16 @@ $ python3 tools/deslop.py --text "$(cat cleansed.txt)"
 loop: lint, rewrite, cleanse, re-lint.
 
 Note what the cleanse did *not* fix: the copy is now clean, but it is still generic —
-no numbers, no named pain, no refusals. That is what `references/principles.md` is for.
+no numbers, no named pain, no refusals. See the [rewrite principles](../references/principles.md) for that part of the edit.
 The linter gets you to "not machine". The principles get you to "good".
+
+
+## Recheck the saved copy
+
+From the checkout root, paste either saved draft into the scorer on stdin. The original still scores 3/5 and the edit 5/5. The current vocabulary list also reports `intuitive` in the original. The transcript above preserves the output recorded in August 2026.
+
+```bash
+python3 tools/deslop.py -
+```
+
+After pasting, send EOF (Ctrl-D on a new line in a Unix terminal). A blocking score exits 1. [Current command reference](../docs/commands.md#score)

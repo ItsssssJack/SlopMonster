@@ -1,30 +1,23 @@
 # Where this comes from
 
-Nothing here is invented. Every part of the system traces to a named source.
+[SlopMonster](../README.md) · [Illustrated catalogue](signs-of-ai-writing.md)
+
+Jack Roberts created SlopMonster. This fork retains the MIT copyright notice and the original mascot artwork. [Original repository](https://github.com/ItsssssJack/SlopMonster) · [Licence](../LICENSE)
 
 ## The canonical document
 
-**Wikipedia: "Signs of AI writing"** — `en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing`
-Maintained by WikiProject AI Cleanup: the people who remove AI text from Wikipedia for a
-living. It is the closest thing to a peer-reviewed catalogue of the tells, it updates
-continuously, and it is free. Read it before trusting any tool that claims to humanize.
+The catalogue draws on examples collected by Wikipedia’s WikiProject AI Cleanup. The scorer implements selected patterns and the skill uses others as prompts for a closer reading. [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing)
 
 ## The open-source humanizers (all MIT)
 
-The linter and the catalogue stand on the shoulders of the leading open-source
-humanizers:
+The original project credits four humanizers for parts of its editing method.
 
-| Repo | What it is | What this skill takes from it |
-|---|---|---|
-| [`blader/humanizer`](https://github.com/blader/humanizer) | Agent skill built directly on the Wikipedia catalogue. Detects inflated symbolism, promotional language, vague attribution, em-dash overuse, rule-of-three, filler. Never invents facts. | The detection taxonomy. The closest thing to a reference implementation. |
-| [`harshaneel/humanize`](https://github.com/harshaneel/humanize) | Two LLM-agnostic skills built on nine levers, 50+ peer-reviewed sources, 2024–2026 detection literature. | The research trail, and the em-dash finding: models use them at roughly 3–5× a human rate. |
-| [`lguz/humanize-writing-skill`](https://github.com/lguz/humanize-writing-skill) | Three passes — kill the vocabulary, break the structures, add human texture. Banned words in tiers, 10 structural patterns, a 14-point checklist. | The three-pass shape and the tiering of banned words. |
-| [`haidrrrry/humanize-ai-writing`](https://github.com/haidrrrry/humanize-ai-writing) | Free system prompt / skill. Bans the vocabulary and the shapes, model-agnostic. | The drop-in-prompt fallback when you cannot install anything. |
-
-**Deliberately excluded:** the detector-bypass repos (StealthHumanizer and its clones).
-They optimise for Turnitin rather than for a reader, and the prose measurably gets worse.
-A detector score is not the deliverable, and "passes AI detection" is not a claim this
-skill will ever make.
+| Project | Contribution |
+| --- | --- |
+| [blader/humanizer](https://github.com/blader/humanizer) | Categories of promotional wording, vague attribution and structural repetition. |
+| [harshaneel/humanize](https://github.com/harshaneel/humanize) | Research trail behind the discussion of punctuation and cadence. |
+| [lguz/humanize-writing-skill](https://github.com/lguz/humanize-writing-skill) | Three editing passes and a vocabulary list organized by priority. |
+| [haidrrrry/humanize-ai-writing](https://github.com/haidrrrry/humanize-ai-writing) | The portable prompt approach used for a manual edit. |
 
 ## The copywriting principles
 
@@ -39,7 +32,4 @@ skill will ever make.
 
 ## The cleanse pass
 
-The cleanse is a fresh, independent Codex pass (`codex exec`) that runs
-`prompts/cleanse.txt` on the draft, in a separate session from the one that wrote it, so
-it edits the wording without attachment to the drafting conversation. The pass is never
-trusted without the linter on both sides.
+The independent edit passes the draft to a fresh Codex process. Its instructions preserve concrete claims and the author’s voice. Compare the result against the original before using it. [Editing prompt](../prompts/cleanse.txt) · [Cleanse command](../docs/commands.md#cleanse-a-draft)

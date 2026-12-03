@@ -1,21 +1,22 @@
 # Signs of AI writing — the catalogue
 
-Slop is the sound of an unwritten rule. A model asked to "write good copy" writes the
-average of everything it has read, and that average has a very recognisable accent.
+[SlopMonster](../README.md) · [Scorer options](../docs/commands.md#score)
 
-The canonical source is **Wikipedia's "Signs of AI writing"**, maintained by WikiProject
-AI Cleanup (`en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing`) — the closest thing to
-a peer-reviewed catalogue of the tells, updated continuously by people who clean this up
-for a living. Everything below is organised into five groups, because the fix differs per
-group. The scorer checks a subset of these editorial patterns. Its exact matches live in [the scorer](../tools/deslop.py).
+Run this from the checkout root to find a passage worth editing:
 
----
+```bash
+python3 tools/deslop.py --lines --text 'We leverage industry-leading materials.'
+```
+
+The report points to the vocabulary hit and exits 1. Each of the five groups can cost one point, even when it contains several matches. The lists below include editorial examples beyond what the scorer detects. Use the line in context when deciding what to change. [Scoring patterns](../tools/deslop.py) · [Catalogue sources](sources.md)
 
 ## 1 · Vocabulary
 
-Words a model reaches for because they are the safest available token. Humans mostly do not.
+![Vocabulary rule card featuring the SlopMonster mascot](../docs/img/rule-1-vocab.png)
 
-**Tier 1, delete on sight:**
+The scorer matches some words by root, so `elevate` also catches `elevates`. Other entries such as `crafted` match exactly. A furniture maker can write “we craft furniture by hand” without triggering that word.
+
+**Words to question first**
 `delve` · `tapestry` · `testament to` · `underscores` · `seamless(ly)` · `robust` ·
 `navigate the landscape` · `in today's fast-paced world` · `it's important to note` ·
 `it's worth noting` · `that being said` · `at the end of the day` · `unlock` ·
@@ -23,7 +24,7 @@ Words a model reaches for because they are the safest available token. Humans mo
 `dive deep` · `myriad` · `plethora` · `realm` · `ever-evolving` · `cutting-edge` ·
 `transformative` · `paradigm shift` · `synergy` · `holistic` · `embark`
 
-**Tier 2, fine once and damning in every section:**
+**Words to check for a specific meaning**
 `leverage` · `foster` · `crucial` · `pivotal` · `streamline` · `empower` · `showcase` ·
 `curated` · `meticulous` · `compelling` · `innovative` · `comprehensive` · `journey` ·
 `solution` · `effortless` · `intuitive` · `world-class` · `best-in-class` · `unleash` · `boost`
@@ -36,7 +37,9 @@ It becomes `use`.
 
 ## 2 · Constructions (the shapes)
 
-Louder than any single word, because they are shapes rather than vocabulary:
+![Sentence-shape rule card](../docs/img/rule-2-phrases.png)
+
+Look for the setup that makes the reader wait for the actual claim.
 
 | Shape | Example | Fix |
 |---|---|---|
@@ -50,36 +53,29 @@ Louder than any single word, because they are shapes rather than vocabulary:
 | stacked hedging | `may potentially`, `could possibly` | One hedge maximum, ideally zero |
 | self-answering question | `The result? Faster shipping.` | A sentence |
 
-**`It's not just X, it's Y` is the single loudest tell in English right now.** If you
-fix one thing, fix that.
-
-Also in this group: the closing summary nobody asked for (`In conclusion…`), process
-bleed (`I've analysed your requirements and structured the following…`), bold-lead
-bullets on every item, and symmetrical paragraphs — every paragraph three sentences,
-every sentence fifteen words. Humans write a nine-word paragraph and then a forty-word one.
+A closing paragraph that repeats the introduction can cost the reader time even when it scores clean. Keep a closing request or deadline that adds something.
 
 ## 3 · Punctuation cadence
 
-- Two or more em-dashes inside one sentence. Models run em-dashes at roughly 3–5× a
-  human rate (harshaneel/humanize's research finding). The clause after a dash must add
-  new information, or it is two sentences pretending to be one.
-- Semicolons in web copy. Almost always the wrong register.
-- A caveat appended to every claim.
+![Punctuation rule card](../docs/img/rule-3-punctuation.png)
+
+Within a sentence, the scorer examines successive 220-character windows. Two em dashes in one window or four hyphenated compounds in one window trigger the group. The semicolon check covers the whole input. It fires when the count exceeds the larger of three and the character count divided by 1,200 (rounded down).
+
+Read the sentence aloud. If a parenthesis carries the point of the sentence, give it a sentence of its own.
 
 ## 4 · Rhythm
 
-The rule-of-three reflex: `faster, smarter, and better`. One tricolon is rhetoric.
-Three on a page is a machine. Real writers use two items, or four, or one.
+![Rule-of-three rhythm card](../docs/img/rule-4-rhythm.png)
+
+The scorer looks for two specific list shapes. Compare `faster, smarter, and better` with `Trusted, reliable and built to last.` The punctuation and length of the items matter. “Inspection, repair and replacement for homes and commercial buildings” describes three real services and passes the rule. Keep the third item when a reader needs it.
 
 ## 5 · Invented proof
 
-Numbers, users, testimonials or ratings the product has not earned. The one group with a
-real cost attached: it is the single unrecoverable mistake, and the lift it buys is
-smaller than the specificity you could have written instead. If the product has not
-launched, the copy says so. "Five minutes of real problems, marked the second you answer"
-beats any fabricated number, and it has the advantage of being true.
+![Sales and marketing rule card](../docs/img/rule-5-conversion.png)
 
----
+A phrase such as `10,000+ happy homeowners` puts a number next to a group of people. The regex can identify the claim. Only the author’s evidence can establish whether it is true. Ask for the source before keeping it. Once every flagged claim is supported, the scorer’s `--allow-proof` option keeps these hits visible while allowing the build to pass this group.
+
+The Ridgeline case records the trade details, placeholder figures and revisions behind the cards. [Worked example](../examples/ridgeline-roofing.md)
 
 ## After the tells are gone
 
