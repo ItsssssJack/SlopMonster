@@ -1,5 +1,7 @@
 # Editing principles
 
+[SlopMonster](../README.md) · [Ridgeline Roofing case](../examples/ridgeline-roofing.md)
+
 Use these checks alongside the pattern catalogue. Start with the document's
 reader and purpose, then review individual sentences. A passing checker score
 does not answer the editorial questions below.
@@ -84,3 +86,11 @@ an order the reader can follow and commands they can use.
 After editing, compare against the original for changed meaning and run the
 checker again. Review remaining findings in context and report any necessary
 exceptions. Never put ordinary prose in code formatting merely to suppress a match.
+
+
+## Try the principles on a sales page
+
+```text
+Use $slopmonster to edit this landing page. Keep the offer and warranty terms
+exactly as supplied. Show me which source detail supports the revised headline.
+```

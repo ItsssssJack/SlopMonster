@@ -1,21 +1,22 @@
 # Signs of AI writing — the catalogue
 
-This catalogue lists patterns to review while editing. It draws on Wikipedia's
-*Signs of AI writing*, maintained by WikiProject AI Cleanup, and the projects in
-[sources.md](sources.md). These patterns can also appear in human writing.
+[SlopMonster](../README.md) · [Scorer options](../docs/commands.md#score)
 
-The five groups correspond to the checker's scoring categories, but some advice
-requires editorial judgment and has no regex check. Read the findings in context.
-The complete automated rules are in `tools/deslop.py`.
+Run this from the checkout root to find a passage worth editing:
 
----
+```bash
+python3 tools/deslop.py --lines --text 'We leverage industry-leading materials.'
+```
+
+The report points to the vocabulary hit and exits 1. Each of the five groups can cost one point, even when it contains several matches. The lists below include editorial examples beyond what the scorer detects. Use the line in context when deciding what to change. [Scoring patterns](../tools/deslop.py) · [Catalogue sources](sources.md)
 
 ## 1 · Vocabulary
 
-Review these words for vague or promotional use. Keep necessary technical terms
-and literal meanings when they fit the document, and report any remaining match.
+![Vocabulary rule card featuring the SlopMonster mascot](../docs/img/rule-1-vocab.png)
 
-**Words and phrases to review:**
+The scorer matches some words by root, so `elevate` also catches `elevates`. Other entries such as `crafted` match exactly. A furniture maker can write “we craft furniture by hand” without triggering that word.
+
+**Words to question first**
 `delve` · `tapestry` · `testament to` · `underscores` · `seamless(ly)` · `robust` ·
 `navigate the landscape` · `in today's fast-paced world` · `it's important to note` ·
 `it's worth noting` · `that being said` · `at the end of the day` · `unlock` ·
@@ -23,18 +24,22 @@ and literal meanings when they fit the document, and report any remaining match.
 `dive deep` · `myriad` · `plethora` · `realm` · `ever-evolving` · `cutting-edge` ·
 `transformative` · `paradigm shift` · `synergy` · `holistic` · `embark`
 
-**Additional words to review in context:**
+**Words to check for a specific meaning**
 `leverage` · `foster` · `crucial` · `pivotal` · `streamline` · `empower` · `showcase` ·
 `curated` · `meticulous` · `compelling` · `innovative` · `comprehensive` · `journey` ·
 `solution` · `effortless` · `intuitive` · `world-class` · `best-in-class` · `unleash` · `boost`
 
-The checker does not apply frequency allowances to these editorial lists. Its
-implemented vocabulary patterns flag even a single match. Replace vague wording
-with an explanation of what happens. Often a plain word such as `use` is enough.
+On a marketing site the second tier does more damage than the first, because `streamline
+your workflow` is the exact sentence every competitor also shipped.
+
+The fix is a **plainer word, not a synonym**. `leverage` does not become `utilise`.
+It becomes `use`.
 
 ## 2 · Constructions (the shapes)
 
-Review sentence structures as well as individual words:
+![Sentence-shape rule card](../docs/img/rule-2-phrases.png)
+
+Look for the setup that makes the reader wait for the actual claim.
 
 | Shape | Example | Fix |
 |---|---|---|
@@ -48,42 +53,39 @@ Review sentence structures as well as individual words:
 | stacked hedging | `may potentially`, `could possibly` | Remove redundant hedges while preserving uncertainty |
 | self-answering question | `The result? Faster shipping.` | A sentence |
 
-Also review adjacent sentences that repeat a metaphor, manufacture a contrast
-between audiences or introduce a second hook before explaining the first.
-These broader problems require reading the paragraph in context.
+Read adjacent sentences for repeated metaphors and back-to-back hooks. Keep ordinary prose visible when it triggers a finding.
 
-Remove unnecessary process commentary and repeated summaries. Use formatting to
-help the reader scan. Let paragraph and sentence length follow the material.
+A closing paragraph that repeats the introduction can cost the reader time even when it scores clean. Keep a closing request or deadline that adds something.
 
 ## 3 · Punctuation cadence
 
-- Repeated em dashes within a sentence. Check whether the interruptions make it
-  harder to follow. The checker uses 220-character windows.
-- Stacked hyphenated compounds. The checker flags four within one sentence window.
-- Semicolon density. The checker uses a threshold that scales with text length.
+![Punctuation rule card](../docs/img/rule-3-punctuation.png)
 
-Punctuation can be appropriate even when it triggers a pattern. Review readability
-and retain qualifications needed for accuracy.
+Within a sentence, the scorer examines successive 220-character windows. Two em dashes in one window or four hyphenated compounds in one window trigger the group. The semicolon check covers the whole input. It fires when the count exceeds the larger of three and the character count divided by 1,200 (rounded down).
+
+Read the sentence aloud. If a parenthesis carries the point of the sentence, give it a sentence of its own.
 
 ## 4 · Rhythm
 
-The checker recognizes two three-item list patterns, including
-`faster, smarter, and better`. Review whether each item contributes information.
-Keep a useful list at its natural length. A list's item count cannot establish
-who wrote it.
+![Rule-of-three rhythm card](../docs/img/rule-4-rhythm.png)
+
+The scorer looks for two specific list shapes. Compare `faster, smarter, and better` with `Trusted, reliable and built to last.` The punctuation and length of the items matter. “Inspection, repair and replacement for homes and commercial buildings” describes three real services and passes the rule. Keep the third item when a reader needs it.
 
 ## 5 · Invented proof
 
-Never invent customer counts or other evidence. The checker flags numbers near
-certain nouns, but it cannot determine whether the claim is supported. Verify the
-claim before using `--allow-proof`, which keeps the warning and removes its score
-penalty. Check dates and specifications too, even when no rule flags them.
+![Sales and marketing rule card](../docs/img/rule-5-conversion.png)
 
----
+A phrase such as `10,000+ happy homeowners` puts a number next to a group of people. The regex can identify the claim. Only the author’s evidence can establish whether it is true. Ask for the source before keeping it. Once every flagged claim is supported, the scorer’s `--allow-proof` option keeps these hits visible while allowing the build to pass this group.
 
-## Review the complete draft
+The Ridgeline case records the trade details, placeholder figures and revisions behind the cards. [Worked example](../examples/ridgeline-roofing.md)
 
-Use [principles.md](principles.md) to check the audience and purpose, the opening,
-the progression between sentences, the evidence and the author's voice. Removing
-recognized patterns is only part of the edit. Do not force fragments or opinions
-into the draft to make it seem personal.
+## After the tells are gone
+
+Removing tells leaves clean, dead copy. Put a person back in:
+
+- Use a specific number, name or date when the draft supplies one. A measured time can replace a vague promise about speed.
+- Vary sentence length where it helps the reader follow the thought.
+- Keep a personal opinion or trade detail the author actually supplied.
+- Use the reader's words when the source includes them. Preserve quoted wording.
+
+Use the [editing principles](principles.md) to review the opening and progression of the complete draft.

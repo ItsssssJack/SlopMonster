@@ -7,19 +7,18 @@ description: Review or rewrite English copy that sounds generic or machine-writt
 
 Match the job to the request. For a review, score the supplied copy and point to the lines that deserve an edit. For a rewrite, return a complete draft in the author's register. If the user asks for copy only, omit the editing notes.
 
+Open the [command reference](docs/commands.md) for exact arguments, input formats and exit codes. The [audience workflows](docs/workflows.md) show how to read results for applications, email and blog posts.
+
 ## Score the draft
 
-Run [the scorer](tools/deslop.py) relative to this skill's directory. Resolve the user's input file against their working directory. When the draft comes from a message, pass it as data through stdin. Use Markdown mode for pasted Markdown so code samples stay out of the score.
+Resolve tool paths relative to this skill’s directory and draft paths relative to the user’s working directory. Send pasted copy through stdin. Use Markdown mode for pasted Markdown so code samples stay out of the score.
 
 ```bash
-python3 tools/deslop.py -                 # plain text on stdin
-python3 tools/deslop.py --markdown -      # Markdown on stdin
-python3 tools/deslop.py --text 'Call us.' # short literal
+python3 tools/deslop.py --lines -             # pasted English prose
+python3 tools/deslop.py --lines --markdown -  # pasted Markdown
 ```
 
-Use `--lines` when reporting findings to the author. Cite the line where the phrase begins. A file argument selects Markdown for `.md`, plain text for `.txt`, and HTML otherwise. For an HTML file, `--view ID` selects one element. Inspect every flagged numeric claim before using `--allow-proof`, which makes all proof hits advisory for that run.
-
-The score measures five English patterns. Each group with a hit costs one point. Exit 0 means 5/5, exit 1 means a group fired, and exit 2 means the input could not be scored. A score cannot identify who wrote the text. For other languages, give an editorial reading and skip the English score.
+[The scorer](tools/deslop.py) deducts a point for each of five English pattern groups that fires. Exit 0 means 5/5, exit 1 means a group fired and exit 2 means the input could not be scored. Cite the line where a finding begins. Use `--allow-proof` only after verifying every flagged numeric claim. For other languages, give an editorial reading and skip the English score. A style score cannot establish authorship.
 
 ## Edit the copy
 
@@ -31,15 +30,19 @@ Identify who will read the draft, where it will appear and what they need to lea
 
 ## Check the rewrite
 
-For the independent editing pass, run [the cleanse wrapper](tools/cleanse.sh) on the revised draft. It sends the [editing prompt](prompts/cleanse.txt) and draft to a fresh Codex invocation. Use a separate output file. With stdin and a shell variable pointing to the destination, the invocation is:
+For the independent pass, send the revised draft through [the cleanse wrapper](tools/cleanse.sh). It runs [the editing prompt](prompts/cleanse.txt) in a fresh Codex invocation. Set `original_file` to the original path and `edited_file` to a **new** output path. Supply the revision on stdin for the first command.
 
 ```bash
 tools/cleanse.sh - > "$edited_file"
 ```
 
-Check its exit status before using the output. Success writes the edited copy to stdout and any change notes to stderr. A missing notes marker produces a warning. Inspect the tail for commentary. Exit 124 means the pass timed out. Exit 127 returns a prompt for manual use in a fresh session.
+Check the exit status before using the output. Success writes copy to stdout and notes to stderr. If the notes marker is missing, inspect the tail for commentary. Exit 124 means timeout. Exit 127 emits a prompt for manual use.
 
-Run `python3 tools/deslop.py compare "$original_file" "$edited_file"` to see changed numbers, dates, links, quotes, placeholders and qualifiers alongside their source lines. Exit 1 means review those passages. Inspect possible increases in ownership or delivery stage and team achievements recast as personal ones. Check the original sentence before accepting a stronger claim. Read for changes in meaning even when the comparison exits 0. Restore any lost detail, then score the exact copy being returned in its original format. Report remaining hits when a faithful edit requires them. For a rewrite, put the copy first and keep any requested change notes to five short items or fewer.
+```bash
+python3 tools/deslop.py compare "$original_file" "$edited_file"
+```
+
+Inspect the changed passages on exit 1. Look for lost qualifications, stronger ownership or a team result attributed to one person. Even on exit 0, read the closing request and check that the argument survived. Restore lost detail and score the exact copy being returned in its original format. Put the copy first. If notes are wanted, keep them to five items or fewer.
 
 ## Tailor a draft to its reader
 
