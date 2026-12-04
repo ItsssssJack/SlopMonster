@@ -4,7 +4,7 @@
 
 **Turn AI-written copy into copy a human would ship.** SlopMonster is an English copy editor for Codex and a command-line scorer you can run on its own. Find the line that needs work, edit it, then check whether the edit changed a fact or a promise.
 
-Created by Jack Roberts. This fork keeps the original artwork and MIT licence. [Original SlopMonster](https://github.com/ItsssssJack/SlopMonster) · [MIT licence](LICENSE)
+Created by Jack Roberts and distributed under the MIT licence. [Original SlopMonster](https://github.com/ItsssssJack/SlopMonster) · [MIT licence](LICENSE)
 
 ## Quick start
 
@@ -24,18 +24,18 @@ For your own draft, paste the text or name a file in your Codex workspace. Inclu
 
 ### Install as a Codex skill
 
-Download and extract the [v0.2.0 package](https://github.com/3pepe3/SlopMonster/releases/download/v0.2.0/slopmonster-0.2.0.zip). Open a terminal in the extracted folder and start the [interactive installer](tools/install_tui.py) with Python 3.11 or newer on Linux or macOS.
+Before the first tagged release, [link your checkout in Codex](docs/releases.md#use-a-checkout-before-a-tag-is-available). To set up local transcription, open a terminal in the checkout and start the [interactive installer](tools/install_tui.py) with Python 3.11 or newer on Linux or macOS.
 
 ```bash
 python3.12 tools/install_tui.py
 ```
 
-Select the Codex skill and add local transcription if you need it. You can also install Whisper on its own. Pick one or more models and a spoken language. Review the model sizes and destinations. Press `q` on the review screen to preview without downloading anything. [Interactive installation guide](docs/releases.md#interactive-setup) · [Test in a temporary directory](docs/releases.md#try-the-installer-in-isolation)
+Select **Local transcription** for Whisper. Clear **Codex skill** if you already linked your checkout or no upstream tag is available. Pick one or more models and a spoken language. Review the model sizes and destinations. Press `q` on the review screen to preview without downloading anything. [Interactive installation guide](docs/releases.md#interactive-setup) · [Test in a temporary directory](docs/releases.md#try-the-installer-in-isolation)
 
-To install the tagged skill directly, run this command from the same folder with Git installed.
+Once a stable tag appears on the [upstream tags page](https://github.com/ItsssssJack/SlopMonster/tags), install it from the same folder with Git installed.
 
 ```bash
-python3 tools/install_release.py v0.2.0
+python3 tools/install_release.py
 ```
 
 The installer prints the commit and the Codex skill directory. You can later update to the latest stable tag, return to a specific version or uninstall. [Release installation guide](docs/releases.md)
@@ -47,7 +47,7 @@ Open a fresh Codex session, check that `slopmonster` appears in the skill list, 
 Clone the project if you need a checkout. Run the scripts from its root with Python 3 (CI uses 3.11).
 
 ```bash
-git clone https://github.com/3pepe3/SlopMonster
+git clone https://github.com/ItsssssJack/SlopMonster
 cd SlopMonster
 python3 tools/deslop.py --lines --text 'We can streamline your review.'
 ```

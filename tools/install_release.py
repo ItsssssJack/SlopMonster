@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 
-REPOSITORY = 'https://github.com/3pepe3/SlopMonster.git'
+REPOSITORY = 'https://github.com/ItsssssJack/SlopMonster.git'
 NUMBER = r'(?:0|[1-9][0-9]*)'
 STABLE = re.compile(rf'v({NUMBER})\.({NUMBER})\.({NUMBER})')
 TAG = re.compile(STABLE.pattern + r'(?:-[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?')
@@ -36,7 +36,7 @@ def release(version):
     if version == 'latest':
         stable = [(tuple(map(int, m.groups())), tag) for tag in tags if (m := STABLE.fullmatch(tag))]
         if not stable:
-            raise ValueError('no stable release tags found')
+            raise ValueError(f'no stable release tags found at {REPOSITORY}; see docs/releases.md to use a checkout')
         version = max(stable)[1]
     if version not in tags:
         raise ValueError(f'no published tag {version}')

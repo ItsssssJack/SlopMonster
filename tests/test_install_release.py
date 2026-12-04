@@ -31,7 +31,9 @@ class ReleaseInstallTests(unittest.TestCase):
             git('init', '-q', str(repo))
             git('config', '--global', 'user.email', 'test@example.org')
             git('config', '--global', 'user.name', 'Test')
-            git('config', '--global', f'url.{repo.as_uri()}.insteadOf', 'https://github.com/3pepe3/SlopMonster.git')
+            git('config', '--global', f'url.{repo.as_uri()}.insteadOf', 'https://github.com/ItsssssJack/SlopMonster.git')
+            install(expected=1)
+            self.assertFalse((home / 'skills/slopmonster').exists())
             for tag in ('v0.1.0', 'v0.9.0', 'v0.10.0', 'v1.0.0-rc.1'):
                 (repo / 'SKILL.md').write_text(tag)
                 git('-C', str(repo), 'add', 'SKILL.md')

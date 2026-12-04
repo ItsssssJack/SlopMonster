@@ -60,7 +60,7 @@ When someone wants to pick features in a terminal, give them the [interactive in
 python3.12 tools/install_tui.py
 ```
 
-The Codex skill and audio setup can be selected independently. Review shows the model sizes and install destinations. For a test alongside an existing install, follow the [isolated setup example](docs/releases.md#try-the-installer-in-isolation). For scripted audio setup, use the [Whisper installer](tools/setup_whisper.py). Repeat `--model` for several models. Apply the requested language to compatible models or omit it to use each model’s default. When working from the v0.1.0 tag, use its [manual audio instructions](docs/spoken-scripts.md#set-up-audio-from-v010).
+The Codex skill and audio setup can be selected independently. Review shows the model sizes and install destinations. For a test alongside an existing install, follow the [isolated setup example](docs/releases.md#try-the-installer-in-isolation). For scripted audio setup, use the [Whisper installer](tools/setup_whisper.py). Repeat `--model` for several models. Apply the requested language to compatible models or omit it to use each model’s default. When working from the fork’s v0.1.0 archive, use its [manual audio instructions](docs/spoken-scripts.md#set-up-audio-from-v010).
 
 ## Review speech and recordings
 

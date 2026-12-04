@@ -78,7 +78,7 @@ Whisper estimates when each word begins and ends. SlopMonster uses those timings
 
 ### Set up audio from v0.1.0
 
-That archive predates the setup script. From its extracted directory, these commands install the same packages and fetch the model into a local cache.
+The fork’s historical v0.1.0 archive predates the setup script. From its extracted directory, these commands install the same packages and fetch the model into a local cache.
 
 ```bash
 python3.12 -m venv .venv
