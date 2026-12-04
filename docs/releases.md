@@ -58,7 +58,7 @@ python3 tools/install_release.py v0.2.0
 
 The destination is `$CODEX_HOME/skills/slopmonster`, defaulting to `~/.codex/skills/slopmonster`. Open a fresh Codex session and try the [email review prompt](../README.md#try-it-in-codex). To add local transcription, follow the [Whisper setup guide](spoken-scripts.md#transcribe-a-rehearsal-locally). It includes manual instructions for the v0.1.0 archive.
 
-If another tool such as CrazySkills manages that destination, use its update flow. If you linked a development checkout there yourself, update that checkout. To try the tagged installation independently, set `CODEX_HOME` to a separate directory for the command.
+If another installer manages that directory, use it for updates. If you linked a development checkout there yourself, update that checkout. To try the tagged installation independently, set `CODEX_HOME` to a separate directory for the command.
 
 ## Update or select an exact version
 
