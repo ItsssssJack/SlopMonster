@@ -90,3 +90,15 @@ Four sources, and if a sentence cannot name its source it does not go on the pag
 Point 6 is not decorative. The Ridgeline build carried five unverified wireframe figures
 (25+ years, 4,800 roofs, 38 technicians, 50-year warranty, 4.2-hour call-out) and the
 page says so, in a visible callout, rather than shipping them as fact.
+
+
+## Try a line from the case
+
+From the repository root, score the two versions using the same rules:
+
+```bash
+python3 tools/deslop.py --text 'Trusted, reliable and built to last.'
+python3 tools/deslop.py --text 'Six nails per shingle, every shingle.'
+```
+
+The first trips the rhythm rule and exits 1. The second scores 6/6. Before reusing a specification in another project, verify that it applies to that job. [Five rewrite principles](../references/principles.md)

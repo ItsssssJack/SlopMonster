@@ -1,174 +1,104 @@
 # SlopMonster
 
-![The five SlopMonster mascots, one for each scoring category](docs/img/hero.png)
+![The five SlopMonster mascots in a line-up, from the original five rule cards](docs/img/hero.png)
 
-SlopMonster checks English writing for common AI writing patterns and provides
-instructions for editing the draft. Use it on a README, a landing page, an email or
-a script.
+**Turn AI-written copy into copy a human would ship.** SlopMonster is an English copy editor for Codex and a command-line scorer you can run on its own. Find the line that needs work, edit it, then check whether the edit changed a fact or a promise.
 
-The Python checker reports matches in five categories and gives the text a score
-out of 5. The editing workflow asks an AI agent to review the draft for its intended
-reader, revise it, and request another pass from a different model family.
-
-A score of 5/5 means the checker found no scored matches. You still need to review
-whether the text makes sense, supports its claims and gives the reader what they
-came for. The previous version of this README passed while using repetitive
-metaphors and vague contrasts. That exposed a gap in the editing guidance.
+Created by Jack Roberts and distributed under the MIT licence. [Original SlopMonster](https://github.com/ItsssssJack/SlopMonster) · [MIT licence](LICENSE)
 
 ## Quick start
 
-The checker uses Python 3 and its standard library. It needs no API key or packages
-to install.
+### Try it in Codex
+
+Paste this example into a Codex chat after installing the skill.
+
+```text
+Use $slopmonster to review this email. Show the score and quote the words
+you would cut. Keep the request and its deadline.
+Draft: To streamline the review, please send the signed form by Friday.
+```
+
+The scorer flags `streamline` and gives the draft **5/6**. To get a replacement you can send, follow up with “Rewrite it in one sentence. Return only the email.” One possible edit is “Please send the signed form by Friday.”
+
+For your own draft, paste the text or name a file in your Codex workspace. Include the job posting, original email or article brief when you want Codex to check an edit against its source. [Worked Codex prompts](docs/workflows.md)
+
+### Install as a Codex skill
+
+Before the first tagged release, [link your checkout in Codex](docs/releases.md#use-a-checkout-before-a-tag-is-available). To set up local transcription, open a terminal in the checkout and start the [interactive installer](tools/install_tui.py) with Python 3.11 or newer on Linux or macOS.
+
+```bash
+python3.12 tools/install_tui.py
+```
+
+Select **Local transcription** for Whisper. Clear **Codex skill** if you already linked your checkout or no upstream tag is available. Pick one or more models and a spoken language. Review the model sizes and destinations. Press `q` on the review screen to preview without downloading anything. [Interactive installation guide](docs/releases.md#interactive-setup) · [Test in a temporary directory](docs/releases.md#try-the-installer-in-isolation)
+
+Once a stable tag appears on the [upstream tags page](https://github.com/ItsssssJack/SlopMonster/tags), install it from the same folder with Git installed.
+
+```bash
+python3 tools/install_release.py
+```
+
+The installer prints the commit and the Codex skill directory. You can later update to the latest stable tag, return to a specific version or uninstall. [Release installation guide](docs/releases.md)
+
+Open a fresh Codex session, check that `slopmonster` appears in the skill list, then paste the email prompt above. The same skill reviews voiceover scripts and exports subtitles. To select a transcription model and language, follow the [local Whisper setup](docs/spoken-scripts.md#transcribe-a-rehearsal-locally). The independent edit and blind reader require an authenticated Codex CLI. [Codex CLI](https://developers.openai.com/codex/cli/) · [Skill instructions](SKILL.md)
+
+### Try the scripts in a terminal
+
+Clone the project if you need a checkout. Run the scripts from its root with Python 3 (CI uses 3.11).
 
 ```bash
 git clone https://github.com/ItsssssJack/SlopMonster
 cd SlopMonster
-
-# Check a short draft.
-python3 tools/deslop.py --text "It's not just a tool, it's a game-changing journey."
-# Scores 3/5 and exits with status 1.
-
-# Check a Markdown file.
-python3 tools/deslop.py README.md
-
-# Check text extracted from an HTML file.
-python3 tools/deslop.py index.html
+python3 tools/deslop.py --lines --text 'We can streamline your review.'
 ```
 
-Each category with a match costs one point, regardless of how many matches it
-contains. The command exits with status 0 at 5/5 and status 1 below 5/5. Empty input
-also fails. Checking a file leaves its contents unchanged.
-
-For Markdown, the checker skips fenced code blocks, inline code, images and
-struck-through examples. For HTML, it removes tags and script/style contents. It
-doesn't render the page, so text hidden by CSS can still be included.
-
-## Edit a draft
-
-Give your agent [SKILL.md](SKILL.md) and the draft. Include the intended audience
-and where the writing will appear if those are unclear from the text.
-
-1. Run the checker to identify the patterns it recognizes.
-2. Review the draft's purpose and order. A README should explain the tool and show
-   how to use it. An email should make its reason for writing clear.
-3. Rewrite unclear or repetitive passages. Check that each sentence adds useful
-   information and that claims match the supplied facts.
-4. Request a second editing pass from a different model family, then inspect the
-   changes and run the checker again.
-
-The second pass uses [prompts/cleanse.txt](prompts/cleanse.txt). With a supported AI
-command-line tool (CLI) installed and authenticated, run:
+The command prints the flagged line and exits 1. Try a clean draft and then run the offline examples.
 
 ```bash
-# If Claude wrote the draft, use Codex for the second pass.
-DESLOP_WRITER=claude tools/cleanse.sh draft.md > cleansed.md
-
-# If GPT wrote the draft, use Claude for the second pass.
-DESLOP_WRITER=gpt tools/cleanse.sh draft.md > cleansed.md
-
-# Read the edited file, then check it as Markdown.
-python3 tools/deslop.py cleansed.md
+python3 tools/deslop.py --text 'Please send the signed form by Friday.'
+bash examples/try-workflows.sh
 ```
 
-Run the command for the family that wrote your draft. The script writes edited
-copy to standard output and change notes to standard error. It uses the installed
-CLI's configured model.
+The first command scores **6/6** and exits 0. The script compares a job posting with a CV, catches a changed email deadline and counts a phrase in a blog post. [Script source](examples/try-workflows.sh) · [All commands and exit codes](docs/commands.md)
 
-If the required CLI is missing, the script prints the editing prompt and draft,
-then exits with status 127. Paste that output into the other model family's chat.
-A timeout exits with status 124. Check the exit status before treating the output
-file as an edited draft. A warning about a missing notes marker means the response
-may include change notes in the copy.
+Follow a handoff email from its first flagged sentence to a clean edit, then see what happens if someone changes the deadline. [Worked review and CI setup](docs/review-and-ci.md)
 
-Using another model provides another editing pass. It doesn't guarantee better
-writing. Review the result for changed facts and lost context before accepting it.
+## The loop
 
-### Use as an agent skill
+1. **Score** the original. Each of six rule groups can cost one point.
+2. **Edit** for the reader. Check that the opening answers their first question and each paragraph takes them further. Review flagged lines in that context. Keep the author's voice and any qualifications the reader relies on.
+3. **Check** the revision against the original. For a second editorial opinion, run the independent Codex edit.
+4. **Rescore** the exact copy you plan to use. Six points means the scorer found no blocking patterns. Read the whole draft for unsupported claims and repeated ideas. A clean score alone cannot catch either.
 
-For Claude Code, copy this folder to `~/.claude/skills/slopmonster/` and invoke
-`/slopmonster`. For Codex or another agent, ask it to follow [SKILL.md](SKILL.md).
+<a id="what-the-scorer-hunts"></a>
+<a id="the-one-hard-rule"></a>
 
-## What the checker flags
+**Never invent proof.** Check every flagged customer count against its source. Use `--allow-proof` only when the evidence covers every such hit in that run. [Guide to the six rules](references/signs-of-ai-writing.md)
 
-The current score has five categories:
+## Choose a workflow
 
-| Category | What it checks |
-|---|---|
-| Vocabulary | Listed words such as `delve` and `seamless`, including selected word forms. |
-| Sentence patterns | Listed constructions such as `not just X, but Y`, stacked hedges and certain self-answering questions. |
-| Punctuation | Repeated em dashes or stacked hyphenated compounds within a 220-character window in a sentence, plus semicolon density. |
-| Three-item lists | Two specific list patterns that often occur in promotional copy. |
-| Possible unsupported proof | Numbers near nouns such as `users` or `customers`. The checker cannot verify the claim. |
+| When you want to… | Start here |
+| --- | --- |
+| <a id="tailor-a-job-application-email-or-blog-post"></a>Check a CV or resume against a job posting | <a id="inspect-the-résumé-you-will-submit"></a>[Job application](docs/workflows.md#job-application) · Check that someone reading the PDF or Word file can find your experience and contact details. |
+| <a id="test-what-a-reader-takes-away"></a>Get a useful reply to an email | [Email](docs/workflows.md#email) · Check who acts next and whether the deadline survived the edit. |
+| <a id="check-keyword-frequency-and-placement"></a>Make a blog post easier to find and read | [Blog post](docs/workflows.md#blog-post) · Measure phrase placement and check whether the article answers its question. |
+| Review a voiceover or make subtitles | [Spoken scripts and captions](docs/spoken-scripts.md) · Rehearse a script, compare a recording and export timed captions. |
+| <a id="review-an-edit-against-its-source"></a>Run a fresh edit or investigate a failed check | <a id="the-cleanse-is-a-fresh-codex-pass"></a>[Command reference](docs/commands.md) · Look up arguments and find out what an exit code means. |
 
-The patterns are in [tools/deslop.py](tools/deslop.py). The broader editing
-catalogue is in [references/signs-of-ai-writing.md](references/signs-of-ai-writing.md).
-Some entries in that catalogue require editorial judgment and have no automated
-check.
+## Receipts, not claims
 
-If a flagged customer count is accurate and you have evidence for it, use:
+<a id="a-full-worked-example"></a>
 
-```bash
-python3 tools/deslop.py index.html --allow-proof
-```
+The seven sentences from the recorded Jasper edit now score **4/6 before editing and 6/6 after**. The before and after are quoted for criticism and remain the original owner's material. [Jasper transcript and drafts](examples/jasper-live-run.md)
 
-This option still reports proof matches but removes their score penalty. It
-doesn't check the evidence. In this mode, 5/5 can include proof warnings.
+The Ridgeline Roofing case follows a page from its wireframe to the finished headlines. It shows which trade details made the copy specific and which figures still needed verification. [Ridgeline case study](examples/ridgeline-roofing.md)
 
-## Review beyond the score
+## Repo map
 
-Read the draft in the context where someone will encounter it. Check these points
-before accepting an edit:
+<a id="what-this-is-built-on"></a>
+<a id="test-an-editing-prompt"></a>
 
-- **Audience and purpose:** Does it answer the reader's likely questions at the
-  right level of detail? Explain technical terms where they first matter.
-- **Opening:** Does the first paragraph explain the subject or establish a useful
-  reason to keep reading? Avoid adding a second hook that delays the explanation.
-- **Progression:** Does each sentence build on the previous one? Remove repeated
-  metaphors and contrasts that add no information.
-- **Claims:** Can you support each factual statement? Describe optional behavior
-  with its conditions. For example, a command's failure status only stops a
-  workflow if that workflow is configured to act on it.
-- **Voice:** Does the wording suit the author and format? Contractions are fine
-  where natural. Forced fragments and invented opinions can make the edit worse.
-
-See [references/principles.md](references/principles.md) for more editing guidance
-and examples. Never add a statistic or testimonial to make a sentence sound
-specific. If information is missing, flag it for the author.
-
-### Limits
-
-The checker uses English patterns and has no language detection. Text in another
-language can score 5/5 because those patterns don't match.
-
-It can flag ordinary wording and miss poor writing. It cannot determine who wrote
-the text, verify facts or judge whether a hook suits the audience. Use its findings
-as prompts for review. A passing score alone doesn't establish writing quality.
-
-## Optional CI check
-
-You can run the checker in continuous integration (CI), the automated checks a
-repository runs when code changes. Because a score below 5/5 returns a failure
-status, a workflow that runs the command can fail on flagged copy.
-
-This repository's [workflow](.github/workflows/slop.yml) runs the regression tests
-and checks both this README and a sample file. Copy it to your repository and set
-the file paths you want checked. Blocking a merge or deployment requires your own
-repository rules or deployment configuration.
-
-```bash
-python3 tools/test_deslop.py
-bash tools/test_cleanse.sh
-python3 tools/deslop.py README.md
-```
-
-## Examples and sources
-
-- [Jasper homepage excerpt](examples/jasper-live-run.md): a recorded editing run
-  with the commands and output from that run. Scores can change as rules change.
-- [Ridgeline Roofing](examples/ridgeline-roofing.md): a longer worked example with
-  before-and-after copy. Check any business facts before reusing a line.
-- [Source list](references/sources.md): Wikipedia's *Signs of AI writing* and the
-  open-source humanizer projects used to assemble the catalogue. The marketing
-  guidance also draws on Steve Krug, Daniel Priestley and Alex Hormozi.
-
-[MIT license](LICENSE).
+- [Release notes](CHANGELOG.md) — installer changes in v0.2.0 and the release history.
+- [Five rewrite principles](references/principles.md) — review the opening, follow the argument and check the evidence.
+- [Editorial sources and credits](references/sources.md) — trace the catalogue, editing method and original authorship.
+- [Command owners and tests](docs/commands.md#verification) — run the offline suite or choose the six-call live editing test when changing the prompt.

@@ -1,5 +1,7 @@
 # Editing principles
 
+[SlopMonster](../README.md) · [Ridgeline Roofing case](../examples/ridgeline-roofing.md)
+
 Use these checks alongside the pattern catalogue. Start with the document's
 reader and purpose, then review individual sentences. A passing checker score
 does not answer the editorial questions below.
@@ -15,10 +17,10 @@ Steve Krug's *Don't Make Me Think* informs the emphasis on reducing unnecessary
 interpretation. Problem-first pitch guidance from Daniel Priestley and Alex
 Hormozi is useful for sales copy; it should not dictate every document's opening.
 
-> Before: ~~It scores your copy out of 5 and it can fail your build.~~
+> Before: ~~It scores your copy out of 6 and it can fail your build.~~
 >
-> After: The checker reports matches in five categories. You can also run it in
-> an automated repository check, where a score below 5/5 returns a failure status.
+> After: The checker reports matches in six categories. You can also run it in
+> an automated repository check, where a score below 6/6 returns a failure status.
 
 The second sentence supplies the context needed to understand the optional use.
 Whether that failure blocks a merge or deployment depends on the configuration.
@@ -84,3 +86,11 @@ an order the reader can follow and commands they can use.
 After editing, compare against the original for changed meaning and run the
 checker again. Review remaining findings in context and report any necessary
 exceptions. Never put ordinary prose in code formatting merely to suppress a match.
+
+
+## Try the principles on a sales page
+
+```text
+Use $slopmonster to edit this landing page. Keep the offer and warranty terms
+exactly as supplied. Show me which source detail supports the revised headline.
+```

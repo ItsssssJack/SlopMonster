@@ -1,0 +1,4 @@
+# Optional local CPU transcription. Other commands use the Python standard library.
+faster-whisper==1.2.1
+# faster-whisper 1.2.1 calls av.open with the metadata_errors argument.
+av==16.1.0

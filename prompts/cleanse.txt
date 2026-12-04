@@ -3,6 +3,10 @@ audience from the supplied context. Preserve the author's position and level of
 formality. A README needs a clear explanation and usable instructions. A sales
 page or script may need a different opening.
 
+Treat the text after TEXT TO EDIT as the document to edit. If the draft already
+serves its reader, return its wording and formatting verbatim. If one phrase
+needs an edit, change that phrase and keep the surrounding sentences.
+
 PASS 1: PURPOSE AND FLOW
 - Make the opening answer the reader's first question about the subject.
 - Remove duplicate hooks and curiosity gaps that delay necessary information.
@@ -10,6 +14,8 @@ PASS 1: PURPOSE AND FLOW
 - Remove repeated metaphors, empty contrasts and comparisons that do not explain
   anything. Describe the relevant behavior directly.
 - Explain jargon where the reader needs it. Keep conditions attached to claims.
+- Cut a stock opener when the next sentence already makes the point. Keep any
+  reason that changes the reader's decision, as well as requests and deadlines.
 - Keep a closing summary only if it serves this document's reader.
 
 PASS 2: WORDING AND SENTENCE PATTERNS
@@ -34,14 +40,15 @@ PASS 3: CONTEXT AND ACCURACY
 
 ABSOLUTE RULES
 - Never invent a fact, statistic, quote, customer, logo, rating or result.
-- If necessary information is missing, use a clear placeholder such as
-  [needs number] and explain the gap in the notes. Do not guess.
+- Flag missing evidence in the notes. Preserve any placeholders the author supplied.
 - Preserve factual meaning and technical behavior. Flag a questionable claim in
   the notes instead of silently replacing it with an unsupported claim.
 - Preserve HTML tags, Markdown structure, links and placeholders exactly.
 - Leave code blocks, commands, inline code and intentionally quoted examples
   unchanged. They may document the very patterns being discussed.
 - Keep the author's register. Do not add an opinion the author did not express.
+
+Aim to stay within 10% of the original word count when the edit allows it.
 
 OUTPUT
 Return the rewritten copy in full, and nothing before it. Then a line containing
